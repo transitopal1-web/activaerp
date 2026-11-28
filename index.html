@@ -94,6 +94,8 @@ tr:hover td{background:var(--bg2)}
 .pbar{height:6px;background:var(--bg3);border-radius:999px;overflow:hidden;margin-top:5px}
 .pfill{height:100%;border-radius:999px;background:var(--accent);transition:width .4s}
 .photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.photo-cell{display:flex;flex-direction:column;gap:4px}
+.photo-name{width:100%;font-size:11px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
 .photo-thumb{position:relative;aspect-ratio:1;border-radius:var(--r);overflow:hidden;border:.5px solid var(--border);background:var(--bg2);cursor:pointer}
 .photo-thumb img{width:100%;height:100%;object-fit:cover}
 .photo-thumb .del-photo{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.65);color:#fff;border:none;border-radius:999px;width:22px;height:22px;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -259,6 +261,7 @@ mark{background:#FFE066;color:inherit;padding:0 1px;border-radius:2px}
     <div class="card"><div class="card-title">Progreso por Empresa</div><div id="dashEmpresas"><div class="empty"><div class="empty-icon">🏢</div><div class="empty-text">Crea una empresa para comenzar.</div></div></div></div>
     <div class="card"><div class="card-title">Actividad Reciente</div><div id="dashActividad"><div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Sin actividad.</div></div></div></div>
   </div>
+  <div class="card"><div class="card-title">Avance por Línea de Activo</div><div id="dashLineas"><div class="empty"><div class="empty-icon">🏷</div><div class="empty-text">Sin activos.</div></div></div></div>
   <div class="card"><div class="card-title">Distribución por Categoría</div><div id="dashCats"><div class="empty"><div class="empty-icon">📊</div><div class="empty-text">Sin activos.</div></div></div></div>
 </div>
 
@@ -266,11 +269,13 @@ mark{background:#FFE066;color:inherit;padding:0 1px;border-radius:2px}
 <div class="view" id="view-campo">
   <div class="alert alert-info">📱 <strong>Vista de campo.</strong> Filtra por ubicación y busca por serie, motor, chasis o marca: la búsqueda incluye las <b>notas de Softland</b>.</div>
   <div class="srow no-print">
-    <select id="campoEmpresa" onchange="S._ubicEmp=null;S.campoN=50;document.getElementById('campoUbic').value='';renderCampo()" style="flex:1;min-width:160px"><option value="">Selecciona empresa...</option></select>
+    <select id="campoEmpresa" onchange="S._ubicEmp=null;S.campoN=50;document.getElementById('campoUbic').value='';document.getElementById('campoLinea').value='';document.getElementById('campoSub').value='';renderCampo()" style="flex:1;min-width:160px"><option value="">Selecciona empresa...</option></select>
     <select id="campoFiltro" onchange="S.campoN=50;renderCampo()" style="max-width:170px">
-      <option value="pendiente" selected>Pendientes</option><option value="verificado">Verificados</option><option value="">Todos (vigentes)</option><option value="sinserie_ver">⚠ Verificados SIN serie (regresar)</option><option value="sinserie">⚠ Falta serie (todos)</option><option value="retirado">Retirados en Softland</option>
+      <option value="pendiente" selected>Pendientes</option><option value="verificado">Verificados</option><option value="">Todos (vigentes)</option><option value="lotes">📦 Lotes (contar unidades)</option><option value="sinserie_ver">⚠ Verificados SIN serie (regresar)</option><option value="sinserie">⚠ Falta serie (todos)</option><option value="retirado">Retirados en Softland</option>
     </select>
     <select id="campoUbic" onchange="S.campoN=50;renderCampo()" style="flex:1;min-width:160px"><option value="">Todas las ubicaciones</option></select>
+    <select id="campoLinea" onchange="S.campoN=50;document.getElementById('campoSub').value='';renderCampo()" style="flex:1;min-width:160px"><option value="">🏷 Todas las líneas</option></select>
+    <select id="campoSub" onchange="S.campoN=50;renderCampo()" style="flex:1;min-width:160px;display:none"><option value="">Todas las sublíneas</option></select>
     <input type="search" id="campoBuscar" placeholder="🔎 Código, descripción, serie, motor, chasis, marca, ubicación..." oninput="S.campoN=50;clearTimeout(S._cbT);S._cbT=setTimeout(renderCampo,200)" style="flex:1 1 100%;width:100%;max-width:none;min-width:0;font-size:15px">
   </div>
   <div id="campoStats" style="margin-bottom:12px;display:none">
@@ -289,6 +294,7 @@ mark{background:#FFE066;color:inherit;padding:0 1px;border-radius:2px}
   <div class="srow no-print">
     <input type="text" id="searchActivo" placeholder="Buscar código, descripción, serie..." oninput="renderActivos()">
     <select id="filtroEmpresa" onchange="renderActivos()" style="max-width:190px"><option value="">Todas las empresas</option></select>
+    <select id="filtroLinea" onchange="renderActivos()" style="max-width:220px"><option value="">🏷 Todas las líneas</option></select>
     <select id="filtroEstado" onchange="renderActivos()" style="max-width:140px">
       <option value="">Todos estados</option><option value="bueno">Bueno</option><option value="regular">Regular</option>
       <option value="malo">Malo</option><option value="baja">Baja</option><option value="faltante">Faltante</option><option value="nuevo">Nuevo hallazgo</option>
@@ -518,6 +524,7 @@ mark{background:#FFE066;color:inherit;padding:0 1px;border-radius:2px}
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-sm" onclick="exportarBackup()">⬇ Backup JSON</button>
       <button class="btn btn-sm" onclick="document.getElementById('importBackupInput').click()">⬆ Importar backup (fusiona)</button>
+      <button class="btn btn-sm btn-primary" onclick="abrirExportFotos()">📁 Exportar fotos (ZIP)</button>
       <button class="btn btn-sm" onclick="liberarFotosRespaldadas()" style="background:var(--warn,#c77c00);color:#fff">📤 Liberar fotos respaldadas</button>
       <button class="btn btn-sm btn-danger" onclick="limpiarTodo()">🗑 Limpiar todo</button>
     </div>
@@ -550,7 +557,8 @@ mark{background:#FFE066;color:inherit;padding:0 1px;border-radius:2px}
     <div class="modal-header"><div class="modal-title" id="modalActivoTitle">Nuevo Activo</div><button class="xbtn" onclick="closeModal('modalActivo')">✕</button></div>
     <div class="modal-body">
       <div class="form-row"><div class="fg"><label>Empresa *</label><select id="actEmpresa"><option value="">Seleccionar...</option></select></div><div class="fg"><label>Código / Etiqueta *</label><input type="text" id="actCodigo" placeholder="Ej. AF-001 o 1354"></div></div>
-      <div class="fg"><label>Descripción *</label><input type="text" id="actDesc" placeholder="Ej. Escritorio ejecutivo de madera"></div>
+      <div class="fg"><label>Descripción *</label><input type="text" id="actDesc" placeholder="Ej. Escritorio ejecutivo de madera" oninput="actLineaPreview()"></div>
+      <div class="fg"><label>🏷 Línea <span id="actLineaAuto" style="color:var(--text3);font-weight:400"></span></label><select id="actLinea"></select></div>
       <div class="form-row">
         <div class="fg"><label>Categoría *</label>
           <select id="actCategoria" onchange="autoVidaUtilActivo()">
@@ -609,8 +617,8 @@ const LS_KEY='activaerp_v4';
 const fixFecha=v=>{if(v===null||v===undefined||v==='')return '';if(v instanceof Date&&!isNaN(v)){const d=new Date(v.getTime()-v.getTimezoneOffset()*60000);return d.toISOString().slice(0,10);}const s=String(v).trim();if(/^\d{5}(\.\d+)?$/.test(s)){return new Date(Math.round((parseFloat(s)-25569)*86400000)).toISOString().slice(0,10);}return s.slice(0,10);};
 const esc=s=>String(s===null||s===undefined?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SOFT_FIELDS=['descripcion','categoriaSoftland','ubicSoftland','notas','responsable','proveedor','codBarras','fechaAdq','fechaActiv','retirado','fechaRetiro','costo','depAcumLibros','vidaFiscal','fechaSoftland'];
-const CAMPO_FIELDS=['ubicacion','custodio','estado','obs','verificado','fechaVerif','serie','fechaMod','vidaUtil','residual','metodo'];
-function applyState(p){S.empresas=p.empresas||[];const _seen=new Set();S.activos=(p.activos||[]).map(a=>{if(a.fechaAdq)a.fechaAdq=fixFecha(a.fechaAdq);if(_seen.has(a.id))a.id=Date.now().toString(36)+Math.random().toString(36).slice(2,12);_seen.add(a.id);return a;});S.actividad=p.actividad||[];S.fotos=p.fotos||{};S.drive=p.drive||S.drive;}
+const CAMPO_FIELDS=['ubicacion','custodio','estado','obs','verificado','fechaVerif','serie','fechaMod','vidaUtil','residual','metodo','cantEncontrada','loteUnidades','lineaManual'];
+function applyState(p){S.empresas=p.empresas||[];const _seen=new Set();S.activos=(p.activos||[]).map(a=>{if(a.fechaAdq)a.fechaAdq=fixFecha(a.fechaAdq);if(a.categoriaSoftland==='VDCA'&&a.categoria==='Vehículos')a.categoria='Equipo de cómputo';if(_seen.has(a.id))a.id=Date.now().toString(36)+Math.random().toString(36).slice(2,12);_seen.add(a.id);return a;});S.actividad=p.actividad||[];S.fotos=p.fotos||{};S.drive=p.drive||S.drive;}
 function loadState(){try{const s=localStorage.getItem(LS_KEY);if(s)applyState(JSON.parse(s));}catch(e){}}
 // IndexedDB: mucho más espacio que localStorage (5 MB)
 let _db=null;S._ready=false;S._fotoSig=null;
@@ -642,7 +650,7 @@ const fmt=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).fo
 const fmtN=n=>parseFloat(n||0).toFixed(2);
 const VIDA_NIIF={'Edificios e instalaciones':30,'Maquinaria y equipo':10,'Vehículos':5,'Equipo de cómputo':4,'Mobiliario y equipo de oficina':8,'Herramientas y accesorios':5,'Mejoras a propiedades':10,'Otro':5};
 const VIDA_DEP={edificios:[30,40],maquinaria:[10,15],vehiculos:[5,6],computadoras:[4,5],muebles:[8,10],herramientas:[3,5],otro:[5,10]};
-const TIPO_MAP={EQUI:'Maquinaria y equipo',EQUA:'Maquinaria y equipo',MAQU:'Maquinaria y equipo',MAQA:'Maquinaria y equipo',EQCA:'Maquinaria y equipo',ACC:'Herramientas y accesorios',ACCA:'Herramientas y accesorios',HYEP:'Herramientas y accesorios',MEOF:'Mobiliario y equipo de oficina',COMP:'Equipo de cómputo',COMU:'Equipo de cómputo',VDCA:'Vehículos',VEHI:'Vehículos',CAM:'Vehículos',EDIF:'Edificios e instalaciones',EDIC:'Edificios e instalaciones',EDII:'Edificios e instalaciones',INST:'Edificios e instalaciones',VEH1:'Vehículos',VEH2:'Vehículos',PALL:'Herramientas y accesorios'};
+const TIPO_MAP={EQUI:'Maquinaria y equipo',EQUA:'Maquinaria y equipo',MAQU:'Maquinaria y equipo',MAQA:'Maquinaria y equipo',EQCA:'Maquinaria y equipo',ACC:'Herramientas y accesorios',ACCA:'Herramientas y accesorios',HYEP:'Herramientas y accesorios',MEOF:'Mobiliario y equipo de oficina',COMP:'Equipo de cómputo',COMU:'Equipo de cómputo',VDCA:'Equipo de cómputo',VEHI:'Vehículos',CAM:'Vehículos',EDIF:'Edificios e instalaciones',EDIC:'Edificios e instalaciones',EDII:'Edificios e instalaciones',INST:'Edificios e instalaciones',VEH1:'Vehículos',VEH2:'Vehículos',PALL:'Herramientas y accesorios'};
 
 // ===== NAV =====
 function showView(id){
@@ -673,7 +681,7 @@ function showView(id){
 }
 function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('sidebarOverlay').classList.toggle('open');}
 function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('open');}
-function openModal(id){document.getElementById(id).classList.add('open');}
+function openModal(id){if(id==='modalActivo'){const s=document.getElementById('actLinea');if(s&&!S.editId){s.innerHTML=opcionesLinea('');const e=document.getElementById('actLineaAuto');if(e)e.textContent='';}}document.getElementById(id).classList.add('open');}
 function closeModal(id){document.getElementById(id).classList.remove('open');S.editId=null;const mt=document.getElementById('modalActivoTitle');if(mt)mt.textContent='Nuevo Activo';}
 function setNIIF(m){
   S.niif=m;
@@ -775,10 +783,12 @@ function calcVLconMarco(a, marco){
   const base=(a.costo-(a.residual||0)),da=base/vida,depAcum=Math.min(da*años,base);
   return Math.max(a.residual||0,a.costo-depAcum);
 }
+function actLineaPreview(){const d=document.getElementById('actDesc').value,el=document.getElementById('actLineaAuto');if(!el)return;const r=d.trim()?lineaDe({descripcion:d}):null;el.textContent=r?`→ automática: ${r.l}${r.s?' · '+r.s:''}`:'';}
 function guardarActivo(){
   const empId=document.getElementById('actEmpresa').value,cod=document.getElementById('actCodigo').value.trim(),desc=document.getElementById('actDesc').value.trim();
   if(!empId||!cod||!desc){alert('Empresa, código y descripción son requeridos.');return;}
-  const a={id:S.editId||uid(),empresaId:empId,codigo:cod,descripcion:desc,categoria:document.getElementById('actCategoria').value,serie:document.getElementById('actSerie').value,ubicacion:document.getElementById('actUbicacion').value,custodio:document.getElementById('actCustodio').value,costo:parseFloat(document.getElementById('actCosto').value)||0,residual:parseFloat(document.getElementById('actResidual').value)||0,fechaAdq:document.getElementById('actFechaAdq').value,vidaUtil:parseInt(document.getElementById('actVidaUtil').value)||5,vidaFiscal:parseInt(document.getElementById('actVidaFiscal').value)||60,metodo:document.getElementById('actMetodo').value,estado:document.getElementById('actEstado').value,verificado:document.getElementById('actVerif').value,depAcumLibros:parseFloat(document.getElementById('actDepAcum').value)||0,obs:document.getElementById('actObs').value,fechaMod:new Date().toISOString()};
+  const a={id:S.editId||uid(),empresaId:empId,codigo:cod,descripcion:desc,categoria:document.getElementById('actCategoria').value,serie:document.getElementById('actSerie').value,ubicacion:document.getElementById('actUbicacion').value,custodio:document.getElementById('actCustodio').value,costo:parseFloat(document.getElementById('actCosto').value)||0,residual:parseFloat(document.getElementById('actResidual').value)||0,fechaAdq:document.getElementById('actFechaAdq').value,vidaUtil:parseInt(document.getElementById('actVidaUtil').value)||5,vidaFiscal:parseInt(document.getElementById('actVidaFiscal').value)||60,metodo:document.getElementById('actMetodo').value,estado:document.getElementById('actEstado').value,verificado:document.getElementById('actVerif').value,depAcumLibros:parseFloat(document.getElementById('actDepAcum').value)||0,obs:document.getElementById('actObs').value,lineaManual:(document.getElementById('actLinea')||{}).value||'',fechaMod:new Date().toISOString()};
+  if(S.editId){const old=S.activos.find(x=>x.id===S.editId);if(old)['notas','ubicSoftland','responsable','proveedor','codBarras','fechaActiv','retirado','fechaRetiro','categoriaSoftland','fechaSoftland','cantEncontrada','loteUnidades'].forEach(f=>{if(old[f]!==undefined)a[f]=old[f];});}
   if(S.editId){const i=S.activos.findIndex(x=>x.id===S.editId);if(i>=0)S.activos[i]=a;log('Editado: '+desc);}else{S.activos.push(a);log('Nuevo: '+desc);}
   saveState();renderActivos();refreshDashboard();closeModal('modalActivo');
   ['actSerie','actUbicacion','actCustodio','actObs','actCodigo','actDesc'].forEach(id=>document.getElementById(id).value='');
@@ -788,10 +798,13 @@ function renderActivos(){
   const search=(document.getElementById('searchActivo').value||'').toLowerCase();
   const empF=document.getElementById('filtroEmpresa').value,estF=document.getElementById('filtroEstado').value;
   const catF=document.querySelector('#filtroCategoria .chip.active:not([data-all])')?.dataset.cat||'';
+  const fl=document.getElementById('filtroLinea'),linF=fl?fl.value:'';
+  if(fl){const ls=[...new Set(S.activos.filter(a=>!empF||a.empresaId===empF).map(a=>lineaAct(a).l))].sort((x,y)=>x.localeCompare(y,'es'));fl.innerHTML='<option value="">🏷 Todas las líneas</option>'+ls.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('');if(linF&&ls.includes(linF))fl.value=linF;}
   let list=S.activos.filter(a=>{
     if(empF&&a.empresaId!==empF)return false;if(estF&&a.estado!==estF)return false;
     if(catF&&a.categoria!==catF)return false;
-    if(search&&!`${a.codigo} ${a.descripcion} ${a.serie||''} ${a.ubicacion||''} ${a.ubicSoftland||''} ${a.notas||''} ${a.custodio||''}`.toLowerCase().includes(search))return false;
+    if(linF&&lineaAct(a).l!==linF)return false;
+    if(search&&!`${lineaAct(a).l} ${lineaAct(a).s} ${a.codigo} ${a.descripcion} ${a.serie||''} ${a.ubicacion||''} ${a.ubicSoftland||''} ${a.notas||''} ${a.custodio||''}`.toLowerCase().includes(search))return false;
     return true;
   });
   const sbc={bueno:'badge-green',regular:'badge-amber',malo:'badge-red',baja:'badge-red',faltante:'badge-red',nuevo:'badge-purple'};
@@ -806,12 +819,114 @@ function selCat(el,cat){document.querySelectorAll('#filtroCategoria .chip').forE
 function editActivo(id){
   const a=S.activos.find(x=>x.id===id);if(!a)return;S.editId=id;
   document.getElementById('modalActivoTitle').textContent='Editar Activo';
-  document.getElementById('actEmpresa').value=a.empresaId;document.getElementById('actCodigo').value=a.codigo;document.getElementById('actDesc').value=a.descripcion;document.getElementById('actCategoria').value=a.categoria;document.getElementById('actSerie').value=a.serie||'';document.getElementById('actUbicacion').value=a.ubicacion||'';document.getElementById('actCustodio').value=a.custodio||'';document.getElementById('actCosto').value=a.costo;document.getElementById('actResidual').value=a.residual||0;document.getElementById('actFechaAdq').value=a.fechaAdq||'';document.getElementById('actVidaUtil').value=a.vidaUtil;document.getElementById('actVidaFiscal').value=a.vidaFiscal||a.vidaUtil*12;document.getElementById('actMetodo').value=a.metodo||'lineal';document.getElementById('actEstado').value=a.estado||'bueno';document.getElementById('actVerif').value=a.verificado||'pendiente';document.getElementById('actDepAcum').value=a.depAcumLibros||0;document.getElementById('actObs').value=a.obs||'';
+  document.getElementById('actEmpresa').value=a.empresaId;document.getElementById('actCodigo').value=a.codigo;document.getElementById('actDesc').value=a.descripcion;document.getElementById('actCategoria').value=a.categoria;document.getElementById('actSerie').value=a.serie||'';document.getElementById('actUbicacion').value=a.ubicacion||'';document.getElementById('actCustodio').value=a.custodio||'';document.getElementById('actCosto').value=a.costo;document.getElementById('actResidual').value=a.residual||0;document.getElementById('actFechaAdq').value=a.fechaAdq||'';document.getElementById('actVidaUtil').value=a.vidaUtil;document.getElementById('actVidaFiscal').value=a.vidaFiscal||a.vidaUtil*12;document.getElementById('actMetodo').value=a.metodo||'lineal';document.getElementById('actEstado').value=a.estado||'bueno';document.getElementById('actVerif').value=a.verificado||'pendiente';document.getElementById('actDepAcum').value=a.depAcumLibros||0;document.getElementById('actObs').value=a.obs||'';document.getElementById('actLinea').innerHTML=opcionesLinea(a.lineaManual||'');actLineaPreview();
   refreshSelects();openModal('modalActivo');
 }
 function eliminarActivo(id){if(!confirm('¿Eliminar?'))return;S.activos=S.activos.filter(a=>a.id!==id);delete S.fotos[id];saveState();renderActivos();refreshDashboard();}
 
 // ===== CAMPO =====
+// ===== LÍNEAS DE ACTIVO (clasificación para filtros de campo) =====
+// Orden importa: la primera regla que coincide gana.
+const _m=(d,re)=>re.test(d);
+const _marca=(d,list,otro)=>{for(const [n,re] of list){if(re.test(d))return n;}return otro||'Otras marcas';};
+const LINEAS_DEF=[
+ ['Software (verificar con licencia)',(d,t,c)=>t==='SOFT'||/^SOFT/.test(c)||/\bSOFTWARE\b|\bLICENCIA\b|SISTEMA WMS|EXACTUS/.test(d),null],
+ ['Terreno (verificar con escritura)',(d,t)=>t==='TERI'||/^TERRENO/.test(d),null],
+ ['Inmuebles y obras',(d,t,c)=>['EDIF','EDIC','EDII','INST'].includes(t)||/^PISO/.test(c),d=>
+   /PANEL(ES)? SOLAR|INVERSOR|MODULOS SOLARES/.test(d)?'Paneles solares':
+   /DETECTOR|INCENDIO|VI-PLEX/.test(d)?'Sistemas contra incendio y detección':
+   /CUARTO|PRECAMARA|FREEZER|CF ?#|CF-|CONGELADOR|DIVISION HERMETICA/.test(d)?'Cuartos fríos y precámaras':
+   /TECHO|REPARACION|MEJORA|RECONSTRUC|ROOF|FORRADO|REMODELA|AMPLIACION/.test(d)?'Mejoras y reparaciones':
+   /TRANSFORMADOR|ALUMBRADO|ELECTRIC|CANALETA|COMUNICACION|DATOS/.test(d)?'Instalaciones eléctricas y datos':
+   /TANQUE|CISTERNA|DIESEL/.test(d)?'Tanques y cisternas':
+   /ADOQUIN|CALLE|PATIO|CERCA|MURO|PARQUEO|PISO|RAMPLA|ACERA|COMPOSTELA|CASETA/.test(d)?'Obras exteriores, muros y pisos':
+   'Edificios, oficinas y bodegas'],
+ ['Vehículos',(d,t)=>(['VEHI','VEH1','VEH2','CAM'].includes(t)&&!/MONTACARG|PALLET|BATER/.test(d))||/MOTOCICLETA|^MOTO |PICK ?UP|^CAMION|CAMION |MICROBUS|AUTOMOVIL|^VEHICULO|CAMIONETA|SEDAN|CABEZAL|FREIGHTLINER|REMOLQUE|FURGON DE ALUMINIO|THERMO ?KING PARA|BICICLETA/.test(d),d=>
+   /THERMO ?KING PARA/.test(d)?'Thermo King (refrigeración de transporte)':/BICICLETA/.test(d)?'Bicicletas':/MOTO/.test(d)?'Motocicletas':/REMOLQUE|FURGON DE ALUMINIO/.test(d)?'Remolques y furgones':/CAMION|CABEZAL|FREIGHTLINER/.test(d)?'Camiones':'Pick-up, camionetas y autos'],
+ ['Baterías de montacargas',d=>/^BATER[IÍ]A/.test(d)&&/MONTACARG|MONTARGA|TRACCI[OÓ]N|INDUSTRIAL|WALKIE|PALLET|CROWN|SUNLIGHT|GNB|ENERSYS|EQUIPO WP/.test(d)&&!/DATALOGIC|HANDHELD|PLANTA/.test(d),null],
+ ['Cargadores de baterías (montacargas)',d=>/CARGADOR(ES)? (DE |P\/|PARA )?BATER/.test(d)&&/MONTACARG|WALKIE|INDUSTRIAL|PALLET/.test(d),null],
+ ['Portapallets',d=>/PORTA ?PAL+ET|PORTAPALE|PORTA PALETA|HAND ?PALLET|PALLET ?JACK|PALLET TRUCK|TRANSPALET|PALLET ELECTRICO|PATIN HIDRAUL|CARRETILLA HIDRAUL|\bBURRA\b|\bBURRITA\b/.test(d),d=>/ELECTRIC|WP ?30|FORKLIFT|2\.0T/.test(d)?'Eléctricos':'Manuales'],
+ ['Montacargas',d=>/MONTACARG|MONTA CARG|\bREACH\b|CONTRABALANC|CONTABALANC|APILADOR|STACKER|FORKLIFT|ORDER PICKER/.test(d)&&!/^BATER|CARGADOR/.test(d),d=>
+   /TAMBOR|ORQUILLA|HORQUILLA|ACCESORIO/.test(d)?'Accesorios de montacargas':/COMBUSTI|\bGAS\b|DIESEL|GLP/.test(d)?'De combustión (gas)':'Eléctricos'],
+ ['Limpieza',d=>/PULIDOR|FREGADOR|LAVADORA DE PISO|LAVA ?PISO|SCRUBBER|HIDROLAV|LAVADORA (DE|A) PRESION|ASPIRADOR|BARREDOR|SWEEPER|MONODISCO|LUSTRADOR|ABRILLANTAD/.test(d)&&!/ESMERIL|ANGULAR/.test(d),d=>
+   /FREGADOR|LAVADORA DE PISO|LAVA ?PISO|SCRUBBER/.test(d)?'Fregadoras / lavadoras de piso':/PULIDOR|MONODISCO|LUSTRAD|ABRILLANT/.test(d)?'Pulidoras de piso':/ASPIRADOR/.test(d)?'Aspiradoras':/BARREDOR|SWEEPER/.test(d)?'Barredoras':'Hidrolavadoras / lavadoras de presión'],
+ ['Impresoras de etiquetas',d=>/IMPRESOR.*(ETIQUET|VI[NÑ]ETA|TERMIC|CODIGO|ZEBRA|TLP)|ZEBRA (ZT|ZD|GK|GX|QL|ZQ)|ROTULADORA|ETIQUETADORA/.test(d),null],
+ ['Handhelds y sus baterías',d=>/HANDHELD|HAND HELD|DATALOGIC|TERMINAL PORTATIL|COLECTOR DE DATOS|ESCANER|SCANER|SCANNER|LECTOR (DE )?(CODIGO|BARRA)|PISTOLA (DE )?LECTURA|\bPDA\b|SINGLE SLOT|DESK MOUNT DOCK/.test(d)&&!/MULTIFUNCI|IMPRESOR|COPIADORA/.test(d),d=>
+   /^BATER/.test(d)?'Baterías de handheld':/CARGADOR|CUNA|CRADLE|BASE (DE )?CARGA/.test(d)?'Cargadores de handheld':
+   'Handhelds '+_marca(d,[['Datalogic',/DATALOGIC/],['Zebra',/ZEBRA (SE|TC|MC)|ZEBRA SE/],['Tera',/TERA/],['Urovo',/UROVO/],['Archer',/ARCHER/]],'(otras marcas)')],
+ ['Aires acondicionados',d=>/AIRE ACOND|AIRES ACOND|MINI ?-?SPLIT|MII SPLIT|A\/C\b|AIRE AERODINAMICO|PISO ?\/? ?TECHO|MANEJADORA/.test(d),d=>{
+   if(/4-14KBTU/.test(d))return '12,000 BTU';if(/VENTANA/.test(d))return 'Tipo ventana';
+   const m=d.match(/(\d{1,2})\s*[,.]?\s*000\s*BTU|(\d{1,2})\s*K\s*B?T?U|(\d{1,2})\s*LBTU|(\d{1,2})000\s*BTU/);const n=m&&(m[1]||m[2]||m[3]||m[4]);
+   return n?String(parseInt(n)).padStart(2,'0')+',000 BTU':'Sin capacidad indicada';}],
+ ['Refrigeración industrial',d=>/EVAPORADOR|COMPRESOR (DE TORNILLO|SWING)|FRICK|VILTER|COPELAND|SEMIHERMETICO|P\/FREON|CONDENSADOR|RECIRCULADORA|AMONIACO|NH3|R717|RECIBIDOR|TERMOSIFON|PURGADOR|ANHYDRATOR|REFRIGERACION|EQUIPO CENTRIFUGO|GUNTNER|INTERCAL|PHILLIPS|QUANTUM|ECONOMIZADOR|CHILLER|VIKING|VICKING/.test(d),d=>
+   /COMPRESOR|ARRANCADOR/.test(d)?'Compresores y motores':/EVAPORADOR/.test(d)?'Evaporadores':/CONDENSADOR|DISIPADOR/.test(d)?'Condensadores y sus bombas':/BOMBA/.test(d)?'Bombas de amoníaco':
+   /RECIRCULADORA|RECIBIDOR|TERMOSIFON|ECONOMIZADOR|ANHYDRATOR/.test(d)?'Recirculadoras, recibidores y tanques':/CENTRIFUGO/.test(d)?'Ventiladores centrífugos':/PURGADOR/.test(d)?'Purgadores':'Controles y otros'],
+ ['Motores eléctricos',d=>/^MOTOR (MARTHON|MARATHON|ELECTRIC|TRIFASIC|DE \d)/.test(d),null],
+ ['Lockers / casilleros',d=>/LOCKER|CASILLER|GUARDA ?ROPA|ROPERO METAL|CLOSET DE METAL/.test(d),d=>{const m=d.match(/(\d+)\s*(PUERTAS?|COMPARTIMIENTOS?)/);return m?m[1]+' puertas / compartimientos':'Sin número de puertas';}],
+ ['Oasis / dispensadores de agua',d=>/OASIS|DISPENSADOR (DE )?AGUA|ENFRIADOR DE AGUA|BEBEDERO|FUENTE DE AGUA|PURIFICADOR DE AGUA/.test(d),null],
+ ['Extintores',d=>/EXTINTOR|EXTINGUIDOR/.test(d),d=>/CO2|DIOXIDO|CO 2/.test(d)?'CO2':/POLVO|PQS|\bABC\b|QUIMICO SECO/.test(d)?'Polvo químico (PQS)':/AGUA|ESPUMA|HALOTRON|VAPORIZ|AGENTE LIMPIO|TIPO K|HUMEDO/.test(d)?'Agua / espuma / agente limpio / tipo K':'Sin tipo indicado'],
+ ['Seguridad industrial',d=>/DUCHA|LAVA ?OJOS|MANGUERA|GABINETE (CONTRA ?INCENDIO|DE BOMBERO)|DETECTOR DE (HUMO|GAS|AMONIACO)|ALARMA|ARNES|BOTIQUIN|CAMILLA/.test(d),null],
+ ['Control de acceso y asistencia',d=>/CONTROL DE ACCESO|RELOJ MARCADOR|MARCADOR|BIOMETRIC|TORNIQUETE|ASISTENCIA|RONDAS|GUARDUS/.test(d),null],
+ ['CCTV y videovigilancia',d=>/CCTV|\bCAMARAS?\b (DE (SEGURIDAD|VIGILANCIA)|PROFESIONAL|DOMO|TIPO|ANALOG|HIKVISION|PTZ)|\bCAMARAS?\b HIKVISION|\b\d+ CAMARAS\b|DOMO|\bDOME\b|BULLET|VIDEO ?-?VIGILANCIA|VIGILANCIA COMPUTARIZADA|HIKVISION|DAHUA|\bDVR\b|\bNVR\b|VIDEOCAMARAS|GRABADOR|DISCO DURO|SKYHAWK|SKYHAK|MY CLOUD|SISTEMA DE CAMARA/.test(d),d=>
+   /DVR|NVR|GRABADOR|DISCO DURO|SKYHAWK|SKYHAK|MY CLOUD|CONTROLADOR/.test(d)?'Grabadores (NVR/DVR) y discos duros':/SWITCH|GABINETE/.test(d)?'Switch y gabinetes de CCTV':/SISTEMA|CABLEADO|INSTALACION|COMPUTARIZADA/.test(d)?'Sistemas e instalación':'Cámaras'],
+ ['Cámaras fotográficas y de video',d=>/\bCAMARA\b (DIGITAL|DE VIDEO|PANASONIC|CANON|SONY|NIKON)|CAMARA DIGITAL/.test(d),null],
+ ['Laptops y tablets',d=>/LAPTOP|NOTEBOOK|MACBOOK|THINKBOOK|THINKPAD|LATITUDE|PROBOOK|ELITEBOOK|IDEAPAD|VOSTRO|LEGION|SURFACE|TABLET|INSPIRON 1[45]|INSPIRON 15|15\.6|PORTATIL (SONY|HP)|COMPUTADORA PORTATIL/.test(d)&&!/VENTILADOR|MEMORIA|DIMM|TERMINAL PORTATIL/.test(d),d=>
+   /TABLET/.test(d)?'Tablets':'Laptops '+_marca(d,[['Lenovo',/LENOVO/],['Dell',/DELL/],['HP',/\bHP\b/],['Microsoft',/MICROSOFT|SURFACE/],['Apple',/MACBOOK|APPLE/],['Toshiba',/TOSHIBA/],['Sony',/SONY/]],'(otras marcas)')],
+ ['Computadoras de escritorio',d=>/COMPUTADORA|\bCPU\b|DESKTOP|OPTIPLEX|OPTIPEX|OPTIPLEZ|ALL IN ONE|TODO EN UNO|\bPC\b|THINKCENTRE|PRODESK/.test(d)&&!/ESCRITORIO (NAPOLES|IBIZA|DE|EN)|MUEBLE|MODULO PARA|PORTA CPU/.test(d),d=>
+   'PC '+_marca(d,[['Dell',/DELL|OPTIP/],['HP',/\bHP\b/],['IBM',/IBM/],['Lenovo',/LENOVO/]],'(otras marcas)')],
+ ['Servidores',d=>/SERVIDOR|SERVER|\bNAS\b|STORAGE|POWEREDGE|PROLIANT/.test(d)&&!/LICENCIA|WINDOWS|UPS/.test(d),null],
+ ['Monitores',d=>/^MONITOR/.test(d),null],
+ ['Impresoras, copiadoras y multifuncionales',d=>/IMPRESOR|PRINTER|MULTIFUNCI|FOTOCOPI|COPIADORA|PLOTTER/.test(d),d=>
+   /MATRICIAL|LQ-?\d|LX\d|FX-|DM LQ|OKI/.test(d)?'Matriciales':/MULTIFUNCI|COPIADORA|IMAGERUNNER|PIXMA|MP ?\d/.test(d)?'Multifuncionales y copiadoras':/CARNET|DAKACARD/.test(d)?'De carnet':'Láser y tinta'],
+ ['Accesorios y equipo de oficina',d=>/MEMORIA|DIMM|TECLADO|MOUSE|TRITURADORA|MAQUINA DE ESCRIBIR|CALCULADORA|ENGRAPADORA|ENCUADERNADORA|CONTADORA DE BILLETES|PROTECTORA DE CHEQUES/.test(d)&&!/ESCRITORIO/.test(d),null],
+ ['UPS, reguladores y baterías de respaldo',d=>/\bUPS\b|REGULADOR DE VOLTAJE|SUPRESOR|NO ?BREAK|BANCO DE BATERIAS?|MINUTEMAN|MINOTEMAN/.test(d),d=>/REGULADOR/.test(d)?'Reguladores de voltaje':/BANCO DE BATER/.test(d)?'Bancos de baterías':/SUPRESOR/.test(d)?'Supresores':'UPS'],
+ ['Redes (access point, switch, firewall)',d=>/ACCESS POINT|ACCES POINT|ACCESS PINT|PUNTO DE ACCESO|UBIQUITI|UNIFI|\bSWITCH\b|ROUTER|FIREWALL|FORTIGATE|SONICWALL|RADIO ENLACE|GABINETE (DE )?(RED|RACK)|PATCH|CABLEADO ESTRUCT|FIBRA OPTICA/.test(d),d=>/SWITCH/.test(d)?'Switch':/FIREWALL|SONICWALL|FORTI/.test(d)?'Firewall':'Access points / Wi-Fi'],
+ ['Telefonía y radios',d=>/TELEFONO|PLANTA TELEFONICA|CENTRAL TELEFONICA|\bRADIO\b|WALKIE ?TALKIE|INTERCOM|GRANDSTREAM|GRANDSTREEM|GRAND STREAM|GXP|GXV/.test(d)&&!/RADIO ENLACE/.test(d),d=>/PLANTA TELEFONICA|CENTRAL/.test(d)?'Plantas telefónicas':/RADIO/.test(d)?'Radios':'Teléfonos IP'],
+ ['Televisores y proyectores',d=>/TELEVISOR|\bTV\b|PROYECTOR|SMART TV/.test(d)&&!/PANTALLA DE PROYECCION/.test(d),d=>/PROYECTOR/.test(d)?'Proyectores':'Televisores'],
+ ['Audio, video y presentación',d=>/BOCINA|PARLANTE|SONIDO|MICROFONO|PIZARRA|PIZARRON|ROTAFOLIO|AMPLIFICADOR|DVD|PANTALLA DE PROYECCION|VIDEOCONFERENCIA/.test(d),null],
+ ['Escritorios, estaciones y credenzas',d=>/ESCRITORIO|ESTACION DE (TRABAJO|VENTAS)|MODULO (DE |PARA )?(OFICINA|TRABAJO|COMPUTADORA)|CUBICULO|^RECEPCION|MUEBLE (P\/|PARA )?RE?CE?PCION|CREDENZA|MUEBLE DE MADERA P\/COMPUTADORA/.test(d),d=>
+   /CREDENZA/.test(d)?'Credenzas':/ESTACION/.test(d)?'Estaciones de trabajo':/RECEPCION|RECPCION/.test(d)?'Recepciones':/GERENCIAL|PRESIDENCIA|PRESTON/.test(d)?'Escritorios gerenciales':/ EN L|L TOP|EN L /.test(d)?'Escritorios en L':/MUEBLE|MODULO/.test(d)?'Muebles para computadora':'Escritorios rectos / secretariales / con extensión'],
+ ['Sillas y sofás',d=>/SILLA|SILLON|SOFA|BUTACA|BANCA|TABURETE|JUEGO DE SALA/.test(d),d=>/SOFA|SALA/.test(d)?'Sofás y salas':/LIFETIME|PLEGABLE|PLASTICA|MORGAN|\(\d{2}\)/.test(d)?'Sillas plásticas / plegables (lotes)':/VISITA|ESPERA/.test(d)?'Sillas de visita / espera':'Sillas ejecutivas y operativas'],
+ ['Mesas',d=>/^MESA|^MESAS|^\d+ MESAS?/.test(d)&&!/MESA TERMICA/.test(d),d=>/PLEGABLE|PLASTICA|LIFETIME/.test(d)?'Mesas plegables':/CONFERENCIA|REUNION|JUNTA|SALA/.test(d)?'Mesas de reunión':'Otras mesas'],
+ ['Archivos, gabinetes y libreras',d=>/ARCHIVO|ARCHIVERO|ARCHIVADOR|GABINETE AEREO|GABINETE (DE |P\/)?(OFICINA|PARED)|LIBRER|PEDESTAL|ARMARIO|DESPENSA|BUFETERA/.test(d)&&!/HERRAMIENTA/.test(d),null],
+ ['Cajas fuertes',d=>/CAJA FUERTE|CAJA DE SEGURIDAD|BOVEDA/.test(d),null],
+ ['Otros muebles',d=>/^MUEBLE|CAMAROTE|LITERA|\bCAMA\b|COLCHON|PERCHERO|ESPEJO/.test(d),d=>/CAMAROTE|LITERA|CAMA|COLCHON/.test(d)?'Camarotes y dormitorio':'Muebles de baño y varios'],
+ ['Cocina, lavandería y electrodomésticos',d=>/REFRIGERADORA|REFRIGERADOR |ESTUFA|COCINA|MICROONDAS|HORNO|CAFETERA|MESA TERMICA|PLANCHA|LICUADORA|LAVADORA (MABE|DE ROPA|CARGA)|SECADORA|CALENTADOR DE AGUA|HIELERA/.test(d),d=>/LAVADORA|SECADORA/.test(d)?'Lavandería':/REFRIGERADOR|HIELERA/.test(d)?'Refrigeradoras':'Cocina'],
+ ['Racks y estanterías',(d,t,c)=>/^ESTRAK|^ESTDR/.test(c)||/\bRACKS?\b|ESTANTERIA|DRIVE IN|SELECTIVO|ESTANTES|REJILLA|DEFENSAS PROTECTORAS|BOTAS PROTECTORAS/.test(d)&&!/UPS|RACKMOUNT|SERVIDOR|GABINETE|SWITCH/.test(d),d=>
+   /JAULA/.test(d)?'Estantes tipo jaula':/DEFENSA|BOTA|REJILLA/.test(d)?'Accesorios y protecciones de racks':/DRIVE IN/.test(d)?'Racks drive-in':/ESTANTES (METALICOS|DE METAL)/.test(d)?'Estantes metálicos':'Racks selectivos'],
+ ['Rampas y equipo de andén',d=>/RAMPA|DOCKBOARD|NIVELADORA|ABRIGO DE ANDEN|SELLOS? (PARA |DE )?ANDEN/.test(d),d=>/SELLO|ABRIGO/.test(d)?'Sellos y abrigos de andén':/DOCKBOARD|ALUMINUM/.test(d)?'Rampas portátiles (dockboard)':'Rampas niveladoras'],
+ ['Motores de puertas y portones',d=>/PUERTA (RAPIDA|SECCIONAL|ENROLLABLE|INDUSTRIAL|CORREDIZA|FRIGORIFICA)|PORTON|DOORLIFT|LIF ?MASTER|LIFT ?MASTER|MOTOR .*PUERTA|CORTINA (HAWAIANA|PVC|DE PVC)/.test(d),d=>/PORTON/.test(d)?'Portones':/CORTINA/.test(d)?'Cortinas de cuartos fríos':'Motores de puertas de cuartos fríos'],
+ ['Planta eléctrica y subestación',d=>/PLANTA ELECTRICA|PLANTA DE EMERGENCIA|SUBESTACION|TRANSFORMADOR|TRANSFERENCIA|^GENERADOR (ELECTRICO|DIESEL)/.test(d),null],
+ ['Tableros y equipo eléctrico',d=>/TABLERO|PANEL ELECTRICO|GABINETE DE EXTERIOR|INTERRUPTOR|BREAKER|AHORRADOR DE ENERGIA|POWER SA?EVER|POWER SAVER|FACTOR DE POTENCIA|BANCO DE CAPACITOR|CENTRO DE CARGA|^MAIN |PARARRAYO|LUMINARIA|REFLECTOR/.test(d),d=>/AHORRADOR|POWER S/.test(d)?'Ahorradores de energía':/PARARRAYO/.test(d)?'Pararrayos':'Tableros, main e interruptores'],
+ ['Bombas, tanques y agua',d=>/BOMBA|CISTERNA|TANQUE|HIDRONEUM|POZO|FILTRO DE AGUA|SUAVIZADOR/.test(d),d=>/TANQUE|CISTERNA|HIDRONEUM/.test(d)?'Tanques e hidroneumáticos':'Bombas'],
+ ['Ventiladores y extractores',d=>/VENTILADOR|EXTRACTOR|TURBINA|SOPLADOR|ABANICO|CORTINA DE AIRE/.test(d),null],
+ ['Básculas',d=>/BASCULA|BALANZA|INDICADOR (DIGITAL|MARCA CAS)/.test(d),null],
+ ['Jardinería',d=>/GUADA|DESGRAMADORA|CORTA ?GRAMA|CORTADORA DE CESPED|CESPED|ORILLADORA|JARDIN|PODADORA|MOTOSIERRA|GRAFTSMAN|CRAFTSMAN/.test(d),d=>/TRACTOR/.test(d)?'Tractores corta grama':/GUADA|ORILLADORA/.test(d)?'Motoguadañas y orilladoras':/CORTA ?GRAMA|DESGRAMADORA/.test(d)?'Cortagramas y desgramadoras':'Otros de jardinería'],
+ ['Tarimas',d=>/^TARIMA|TARIMAS/.test(d),d=>/PLASTIC/.test(d)?'Plásticas':'De madera'],
+ ['Decoración y arte',d=>/CUADRO|PINTURA ABSTRACTA|ADORNO|ESCULTURA/.test(d),null],
+ ['Herramientas y equipo de taller',d=>/SOLDADOR|SOLDADURA|ANTORCHA|ROTOMARTILLO|MARTILLO|TALADRO|ESMERIL|ANGULAR|SIERRA|COMPRESOR|ESCALERA|ANDAMIO|LLAVE|GATO HIDRAUL|PRENSA|TORNO|PISTOLA|HERRAMIENTA|PINTURA|MULTIMETRO|AMPERIMETRO|TERMOMETRO|THERMOMETRO|TESTO|CORTADORA|ASPERSION|ALTA PRESION|TONOS|MANTENEDOR/.test(d),d=>/ESCALERA|ANDAMIO/.test(d)?'Escaleras y andamios':/SOLDADOR|SOLDADURA|ANTORCHA/.test(d)?'Soldadura':/COMPRESOR/.test(d)?'Compresores de aire':/AMPERIMETRO|MULTIMETRO|TERMOMETRO|THERMOMETRO|TESTO|TONOS/.test(d)?'Instrumentos de medición':'Herramientas eléctricas y varias'],
+];
+function lineaDe(a){
+  const d=String(a.descripcion||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const t=String(a.categoriaSoftland||'').toUpperCase(),c=String(a.codigo||'').toUpperCase();
+  for(const [l,f,s] of LINEAS_DEF){if(f(d,t,c))return {l,s:s?s(d):''};}
+  return {l:'Otros (sin línea)',s:''};
+}
+
+
+const _lcache=new Map();
+function lineaAct(a){const k=a.id+'|'+(a.descripcion||'')+'|'+(a.categoriaSoftland||'')+'|'+(a.lineaManual||'');let r=_lcache.get(k);if(!r){r=lineaDe(a);if(a.lineaManual&&a.lineaManual!==r.l)r={l:a.lineaManual,s:''};_lcache.set(k,r);}return r;}
+const LINEAS_NOMBRES=LINEAS_DEF.map(x=>x[0]).sort((x,y)=>x.localeCompare(y,'es'));
+function opcionesLinea(sel){return '<option value="">Automática (según descripción)</option>'+LINEAS_NOMBRES.map(l=>`<option value="${esc(l)}"${l===sel?' selected':''}>${esc(l)}</option>`).join('');}
+function loteQty(a){
+  if(a.loteUnidades)return a.loteUnidades;
+  const s=String(a.descripcion||'').toUpperCase();const l=lineaAct(a).l;
+  if(/Inmuebles|Rampas|Terreno|Software/.test(l))return 0;
+  let m=s.match(/^(\d{1,4})\s+[A-ZÁÉÍÓÚÑ]/)||s.match(/\(\s*(\d{1,4})\s*(SILLAS|CAJAS|ANTENAS|MESAS|MESEAS|UNIDADES|UNID|PIEZAS|PZAS)?\s*\)/);
+  if(!m)return 0;if(/^\d+\s*(HP|V\b|KG|LBS|TB|GB|PUERTAS|MTS|PULG|"|X\b)/.test(s))return 0;
+  const q=parseInt(m[1]);return q>1&&q<5000?q:0;
+}
+function lotePill(a){const q=loteQty(a);if(!q)return '';const e=a.cantEncontrada;return `<span class="badge badge-purple">📦 Lote ${q} unid.${e!==undefined&&e!==null&&e!==''?` · encontradas ${e}`:''}</span>`;}
 const TIPOS_SERIE=new Set(['COMP','COMU','EQUI','MAQU','EQUA','MAQA','EQCA','VDCA','VEHI','VEH1','VEH2','CAM','HYEP']);
 const CATS_SERIE=new Set(['Equipo de cómputo','Maquinaria y equipo','Vehículos']);
 const KW_SERIE=/SERIE|SERIAL|S\/N|\bSN\b|CHASIS|CHASSIS|\bVIN\b|PLACA|MOTOR\s*:/i;
@@ -822,7 +937,18 @@ const STOP=new Set(['DE','DEL','LA','EL','LOS','LAS','Y','CON','PARA','TIPO','MA
 function normTxt(s){return String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)[,.](\d{3})(?!\d)/g,'$1$2').replace(/(\d+)\s*K\s*(BTU)?\b/g,(m,n)=>n+'000 BTU ').replace(/[^A-Z0-9/#\-. ]/g,' ');}
 const compact=s=>s.replace(/[\s\-./#]/g,'');
 function tokensBusqueda(q){return [...new Set(normTxt(q).split(/\s+/).filter(w=>w&&!STOP.has(w)))];}
-function scoreBusqueda(a,toks){const t=normTxt(`${a.codigo} ${a.descripcion} ${a.notas||''} ${a.ubicSoftland||''} ${a.ubicacion||''} ${a.custodio||''} ${a.serie||''} ${a.proveedor||''} ${a.responsable||''} ${a.obs||''}`),c=compact(t);let n=0;toks.forEach(w=>{if(t.includes(w)||(w.length>=4&&c.includes(compact(w))))n++;});return n;}
+function scoreBusqueda(a,toks){const _ln=lineaAct(a);const t=normTxt(`${_ln.l} ${_ln.s} ${a.codigo} ${a.descripcion} ${a.notas||''} ${a.ubicSoftland||''} ${a.ubicacion||''} ${a.custodio||''} ${a.serie||''} ${a.proveedor||''} ${a.responsable||''} ${a.obs||''}`),c=compact(t);let n=0;toks.forEach(w=>{if(t.includes(w)||(w.length>=4&&c.includes(compact(w))))n++;});return n;}
+function campoLineaOpts(empId,base){
+  const sel=document.getElementById('campoLinea'),ss=document.getElementById('campoSub');if(!sel)return;
+  const cur=sel.value,curS=ss.value,cnt={},sub={};
+  base.filter(a=>!a.retirado).forEach(a=>{const r=lineaAct(a);if(!cnt[r.l])cnt[r.l]={t:0,p:0};cnt[r.l].t++;if(a.verificado!=='verificado')cnt[r.l].p++;
+    if(r.l===cur&&r.s){if(!sub[r.s])sub[r.s]={t:0,p:0};sub[r.s].t++;if(a.verificado!=='verificado')sub[r.s].p++;}});
+  sel.innerHTML='<option value="">🏷 Todas las líneas</option>'+Object.keys(cnt).sort((x,y)=>x.localeCompare(y,'es')).map(l=>`<option value="${esc(l)}">${esc(l)} — ${cnt[l].p} pend. / ${cnt[l].t}</option>`).join('');
+  if(cur&&cnt[cur])sel.value=cur;
+  const sk=Object.keys(sub).sort((x,y)=>x.localeCompare(y,'es'));
+  if(sel.value&&sk.length){ss.style.display='';ss.innerHTML='<option value="">Todas las sublíneas</option>'+sk.map(s=>`<option value="${esc(s)}">${esc(s)} — ${sub[s].p} pend. / ${sub[s].t}</option>`).join('');if(curS&&sub[curS])ss.value=curS;}
+  else{ss.style.display='none';ss.innerHTML='<option value="">Todas las sublíneas</option>';}
+}
 function campoUbicOpts(empId){
   const sel=document.getElementById('campoUbic');if(!sel)return;
   if(S._ubicEmp===empId&&sel.options.length>1){return;}
@@ -832,6 +958,7 @@ function campoUbicOpts(empId){
   if(cur&&cnt[cur])sel.value=cur;
 }
 function hl(txt,q){let h=esc(txt);if(!q)return h;q.split(/\s+/).filter(w=>w.length>1).forEach(w=>{const re=new RegExp('('+esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');h=h.replace(re,'<mark>$1</mark>');});return h;}
+const obsLimpia=o=>String(o||'').replace(/^Softland\. Tipo:[^.]*\. Vida fiscal:\d+m\.\s*(COMPLETAMENTE DEPRECIADO — verificar si sigue en uso\.)?\s*/,'').trim();
 function campoDetalle(a,q){
   const ubS=a.ubicSoftland||'',ubC=a.ubicacion||'';
   return `${a.notas?`<div class="campo-notas"><b>🔎 Identificación (Softland):</b>\n${hl(a.notas,q)}</div>`:''}
@@ -847,7 +974,7 @@ function campoDetalle(a,q){
       <div>💰 <span>Costo:</span> ${fmt(a.costo)}</div>
       ${a.codBarras?`<div>▦ <span>Cód. barras:</span> ${esc(a.codBarras)}</div>`:''}
       ${a.retirado?`<div class="full" style="color:var(--danger)">⛔ Retirado en Softland el ${esc(a.fechaRetiro||'')}</div>`:''}
-      ${a.obs?`<div class="full">📝 <span>Obs. campo:</span> ${hl(a.obs,q)}</div>`:''}
+      ${obsLimpia(a.obs)?`<div class="full">📝 <span>Obs. campo:</span> ${hl(obsLimpia(a.obs),q)}</div>`:''}
     </div>`;
 }
 function renderCampo(){
@@ -862,7 +989,12 @@ function renderCampo(){
   if(filtro==='verificado')lista=lista.filter(a=>a.verificado==='verificado');
   if(filtro==='sinserie_ver')lista=lista.filter(a=>a.verificado==='verificado'&&faltaSerie(a));
   if(filtro==='sinserie')lista=lista.filter(a=>faltaSerie(a));
+  if(filtro==='lotes')lista=lista.filter(a=>loteQty(a)>0);
   if(ubicF)lista=lista.filter(a=>(a.ubicSoftland||a.ubicacion||'(sin ubicación)')===ubicF);
+  campoLineaOpts(empId,base);
+  const linF=(document.getElementById('campoLinea')||{}).value||'',subF=(document.getElementById('campoSub')||{}).value||'';
+  if(linF)lista=lista.filter(a=>lineaAct(a).l===linF);
+  if(linF&&subF)lista=lista.filter(a=>lineaAct(a).s===subF);
   let parcial=false;
   if(buscar){const toks=tokensBusqueda(buscar);if(toks.length){const sc=lista.map(a=>[a,scoreBusqueda(a,toks)]);const exact=sc.filter(x=>x[1]===toks.length).map(x=>x[0]);
     if(exact.length)lista=exact;else{const min=Math.max(1,Math.ceil(toks.length/2));lista=sc.filter(x=>x[1]>=min).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);parcial=true;}}}
@@ -871,7 +1003,7 @@ function renderCampo(){
   if(!lista.length){c.innerHTML='<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">No hay activos en esta vista.</div></div>';return;}
   const N=S.campoN||50,vis=lista.slice(0,N);
   const sbc={bueno:'badge-green',regular:'badge-amber',malo:'badge-red',baja:'badge-red',faltante:'badge-red',nuevo:'badge-purple'};
-  c.innerHTML=(parcial?`<div class="alert alert-warn" style="margin-bottom:8px">No hay coincidencia exacta. Te muestro los <b>más parecidos</b> (los que cumplen más palabras primero).</div>`:'')+(filtro==='sinserie_ver'?`<div class="alert alert-info" style="margin-bottom:8px">Activos que ya verificaste pero les falta la serie. Regresa a cada uno, toma foto de la viñeta y anota la serie en <b>Detalles</b>.</div>`:'')+`<div style="font-size:12px;color:var(--text3);margin:0 0 8px">${lista.length} activo(s) en esta vista${lista.length>N?` · mostrando ${N}`:''}</div>`+vis.map(a=>{
+  c.innerHTML=(parcial?`<div class="alert alert-warn" style="margin-bottom:8px">No hay coincidencia exacta. Te muestro los <b>más parecidos</b> (los que cumplen más palabras primero).</div>`:'')+(filtro==='lotes'?`<div class="alert alert-info" style="margin-bottom:8px">Activos registrados con <b>un solo código para varias unidades</b>. Cuente las unidades físicas y anote la cantidad en <b>Detalles</b>: la diferencia se reporta como faltante parcial.</div>`:'')+(filtro==='sinserie_ver'?`<div class="alert alert-info" style="margin-bottom:8px">Activos que ya verificaste pero les falta la serie. Regresa a cada uno, toma foto de la viñeta y anota la serie en <b>Detalles</b>.</div>`:'')+`<div style="font-size:12px;color:var(--text3);margin:0 0 8px">${lista.length} activo(s) en esta vista${lista.length>N?` · mostrando ${N}`:''}</div>`+vis.map(a=>{
     const nf=(S.fotos[a.id]||[]).length,ok=a.verificado==='verificado';
     return `<div class="campo-card" id="cc_${a.id}"${ok?' style="border-left:4px solid var(--success)"':''}>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
@@ -881,6 +1013,8 @@ function renderCampo(){
         ${nf>0?`<span class="badge badge-purple">📸${nf}</span>`:''}
         ${a.retirado?'<span class="badge badge-red">RETIRADO</span>':''}
         ${faltaSerie(a)?'<span class="badge badge-amber">⚠ Falta serie</span>':''}
+        ${lotePill(a)}
+        <span class="badge badge-teal" style="font-size:10px">🏷 ${esc(lineaAct(a).l)}${lineaAct(a).s?' · '+esc(lineaAct(a).s):''}</span>
       </div>
       <div style="font-size:15px;font-weight:600;line-height:1.3">${hl(a.descripcion,buscar)}</div>
       ${campoDetalle(a,buscar)}
@@ -892,7 +1026,7 @@ function renderCampo(){
     </div>`;
   }).join('')+(lista.length>N?`<button class="btn campo-more" onclick="S.campoN=(S.campoN||50)+50;renderCampo()">Mostrar 50 más (${lista.length-N} restantes)</button>`:'');
 }
-function verificarRapido(id){const a=S.activos.find(x=>x.id===id);if(!a)return;if(faltaSerie(a)&&confirm('Este equipo debería llevar NÚMERO DE SERIE y no lo tiene.\n\nACEPTAR = abrir Detalles para anotar la serie (recomendado)\nCANCELAR = verificar sin serie')){abrirCampoModal(id);setTimeout(()=>{const s=document.getElementById('cfSerie');if(s){s.focus();s.scrollIntoView({block:'center'});}},300);return;}a.verificado='verificado';a.fechaVerif=new Date().toISOString();a.fechaMod=a.fechaVerif;log('Verificado: '+a.codigo+' '+a.descripcion);saveState();S._ubicEmp=null;renderCampo();refreshDashboard();}
+function verificarRapido(id){const a=S.activos.find(x=>x.id===id);if(!a)return;if(loteQty(a)&&(a.cantEncontrada===undefined||a.cantEncontrada===null)){abrirCampoModal(id);setTimeout(()=>{const c=document.getElementById('cfCant');if(c){c.focus();c.scrollIntoView({block:'center'});}},300);return;}if(faltaSerie(a)&&confirm('Este equipo debería llevar NÚMERO DE SERIE y no lo tiene.\n\nACEPTAR = abrir Detalles para anotar la serie (recomendado)\nCANCELAR = verificar sin serie')){abrirCampoModal(id);setTimeout(()=>{const s=document.getElementById('cfSerie');if(s){s.focus();s.scrollIntoView({block:'center'});}},300);return;}a.verificado='verificado';a.fechaVerif=new Date().toISOString();a.fechaMod=a.fechaVerif;log('Verificado: '+a.codigo+' '+a.descripcion);saveState();S._ubicEmp=null;renderCampo();refreshDashboard();}
 function abrirCampoModal(id){
   const a=S.activos.find(x=>x.id===id);if(!a)return;
   const fotos=S.fotos[id]||[];
@@ -910,11 +1044,16 @@ function abrirCampoModal(id){
       <div class="fg"><label>Custodio verificado</label><input type="text" id="cfCustodio" value="${esc(a.custodio||'')}"></div>
       <div class="fg"><label>Serie / placa vista en campo ${faltaSerie(a)?'<span style="color:#B7791F;font-weight:600">⚠ requerida</span>':''}</label><input type="text" id="cfSerie" value="${esc(a.serie||'')}" placeholder="${faltaSerie(a)?'Busca la viñeta: S/N, Serial No., Serie':'Si difiere o no está en notas'}"${faltaSerie(a)?' style="border:2px solid #E0B040;background:#FFFBEA"':''}></div>
     </div>
-    <div class="fg"><label>Observaciones de campo</label><textarea id="cfObs" rows="2">${esc(a.obs||'')}</textarea></div>
+    <div class="form-row">
+      ${loteQty(a)?`<div class="fg"><label>📦 Unidades encontradas <span style="color:var(--text3)">(lote de ${loteQty(a)})</span></label><input type="number" min="0" id="cfCant" value="${a.cantEncontrada===undefined||a.cantEncontrada===null?'':a.cantEncontrada}" placeholder="Contar unidades" style="border:2px solid #9F7AEA"></div>`:''}
+      <div class="fg"><label>🏷 Línea <span style="color:var(--text3)">(${esc(lineaDe(a).l)} si es automática)</span></label><select id="cfLinea">${opcionesLinea(a.lineaManual||'')}</select></div>
+    </div>
+    <div class="fg"><label>Observaciones de campo</label><textarea id="cfObs" rows="2">${esc(obsLimpia(a.obs))}</textarea></div>
     <div style="margin-top:14px">
       <div style="font-size:12px;font-weight:500;color:var(--text2);margin-bottom:8px">📸 Fotos del activo (máx. 3)</div>
       <div class="photo-grid">
-        ${fotos.map((f,i)=>`<div class="photo-thumb" onclick="viewFoto('${id}',${i})"><img src="${f.data}" alt="f${i+1}"><button class="del-photo" onclick="event.stopPropagation();eliminarFoto('${id}',${i})">✕</button></div>`).join('')}
+        ${fotos.map((f,i)=>`<div class="photo-cell"><div class="photo-thumb" onclick="viewFoto('${id}',${i})"><img src="${f.data}" alt="f${i+1}"><button class="del-photo" onclick="event.stopPropagation();eliminarFoto('${id}',${i})">✕</button></div><input class="photo-name" list="fotoNombres" placeholder="Nombre (ej. viñeta)" value="${esc(f.nombre||'')}" onchange="nombrarFoto('${id}',${i},this.value)"></div>`).join('')}
+<datalist id="fotoNombres"><option value="viñeta"><option value="placa"><option value="serie"><option value="frente"><option value="lateral"><option value="daño"><option value="etiqueta puesta"><option value="ubicación"></datalist>
         ${fotos.length<3?`<div class="photo-add" onclick="document.getElementById('fi_${id}').click()"><div style="font-size:22px">📷</div><div>Agregar foto</div></div><input type="file" id="fi_${id}" accept="image/*" capture="environment" style="display:none" onchange="agregarFoto('${id}',this)">`:``}
       </div>
     </div>`;
@@ -923,7 +1062,7 @@ function abrirCampoModal(id){
 }
 function guardarCampo(id){
   const a=S.activos.find(x=>x.id===id);if(!a)return;
-  a.estado=document.getElementById('cfEstado').value;a.ubicacion=document.getElementById('cfUbicacion').value;a.custodio=document.getElementById('cfCustodio').value;a.serie=document.getElementById('cfSerie').value;a.obs=document.getElementById('cfObs').value;a.verificado='verificado';a.fechaVerif=new Date().toISOString();a.fechaMod=a.fechaVerif;
+  a.estado=document.getElementById('cfEstado').value;a.ubicacion=document.getElementById('cfUbicacion').value;a.custodio=document.getElementById('cfCustodio').value;a.serie=document.getElementById('cfSerie').value;a.obs=document.getElementById('cfObs').value;{const cc=document.getElementById('cfCant');if(cc){a.cantEncontrada=cc.value===''?null:parseInt(cc.value);a.loteUnidades=loteQty(a);if(a.cantEncontrada!==null&&a.cantEncontrada<a.loteUnidades&&a.estado==='bueno'&&!/faltante parcial/i.test(a.obs))a.obs=(a.obs?a.obs+' ':'')+`Faltante parcial: ${a.loteUnidades-a.cantEncontrada} de ${a.loteUnidades} unidades.`;}const cl=document.getElementById('cfLinea');if(cl)a.lineaManual=cl.value||'';}a.verificado='verificado';a.fechaVerif=new Date().toISOString();a.fechaMod=a.fechaVerif;
   log('Campo guardado: '+a.codigo+' '+a.descripcion);saveState();closeModal('modalCampo');S._ubicEmp=null;renderCampo();refreshDashboard();
 }
 function tomarFotoRapida(id){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.onchange=e=>agregarFotoFile(id,e.target.files[0]);inp.click();}
@@ -943,7 +1082,7 @@ function agregarFotoFile(id,file){
   };reader.readAsDataURL(file);
 }
 function eliminarFoto(id,idx){if(!confirm('¿Eliminar foto?'))return;S.fotos[id].splice(idx,1);saveState();if(document.getElementById('modalCampo').classList.contains('open'))abrirCampoModal(id);}
-function viewFoto(id,idx){const f=S.fotos[id]?.[idx];if(!f)return;const a=S.activos.find(x=>x.id===id);document.getElementById('fotoViewerImg').src=f.data;document.getElementById('fotoViewerCap').textContent=`${a?.codigo||''} — ${a?.descripcion||''} · ${new Date(f.ts).toLocaleString('es-SV')}`;document.getElementById('fotoViewer').classList.add('open');}
+function viewFoto(id,idx){const f=S.fotos[id]?.[idx];if(!f)return;const a=S.activos.find(x=>x.id===id);document.getElementById('fotoViewerImg').src=f.data;document.getElementById('fotoViewerCap').textContent=`${a?.codigo||''} — ${a?.descripcion||''}${f.nombre?' · '+f.nombre:''} · ${new Date(f.ts).toLocaleString('es-SV')}`;document.getElementById('fotoViewer').classList.add('open');}
 function closeFotoViewer(){document.getElementById('fotoViewer').classList.remove('open');}
 
 // ===== GALERÍA =====
@@ -1108,6 +1247,10 @@ function refreshDashboard(){
   if(!S.empresas.length)de.innerHTML='<div class="empty"><div class="empty-icon">🏢</div><div class="empty-text">Crea una empresa.</div></div>';
   else de.innerHTML=S.empresas.map(e=>{const act=S.activos.filter(a=>!a.retirado&&a.empresaId===e.id),v=act.filter(a=>a.verificado==='verificado').length,pct=act.length?Math.round(v/act.length*100):0;return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><span>${e.nombre}</span><span style="color:var(--text3)">${v}/${act.length} · ${pct}%</span></div><div class="pbar"><div class="pfill" style="width:${pct}%"></div></div></div>`;}).join('');
   const da=document.getElementById('dashActividad');da.innerHTML=S.actividad.length?S.actividad.slice(-10).reverse().map(a=>`<div style="font-size:12px;color:var(--text2);padding:4px 0;border-bottom:.5px solid var(--border)">${a}</div>`).join(''):'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Sin actividad.</div></div>';
+  const dl=document.getElementById('dashLineas');
+  if(dl){const L={};AV.forEach(a=>{const l=lineaAct(a).l;if(!L[l])L[l]={t:0,v:0};L[l].t++;if(a.verificado==='verificado')L[l].v++;});
+    const ks=Object.keys(L).sort((x,y)=>(L[y].t-L[y].v)-(L[x].t-L[x].v));
+    dl.innerHTML=ks.length?`<div style="font-size:11px;color:var(--text3);margin-bottom:8px">Ordenado por pendientes (mayor a menor)</div>`+ks.map(l=>{const x=L[l],pc=Math.round(x.v/x.t*100);return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer" onclick="showView('campo');setTimeout(()=>{const s=document.getElementById('campoLinea');renderCampo();s.value=${JSON.stringify(l).replace(/"/g,'&quot;')};document.getElementById('campoFiltro').value='pendiente';renderCampo();},150)"><div style="font-size:12px;min-width:210px;color:var(--text2)">${esc(l)}</div><div style="flex:1;height:7px;background:var(--bg3);border-radius:999px;overflow:hidden"><div style="width:${pc}%;height:100%;background:var(--success);border-radius:999px"></div></div><div style="font-size:12px;min-width:90px;text-align:right">${x.v}/${x.t} · ${pc}%</div></div>`;}).join(''):'<div class="empty"><div class="empty-icon">🏷</div><div class="empty-text">Sin activos.</div></div>';}
   const cats={};AV.forEach(a=>{cats[a.categoria]=(cats[a.categoria]||0)+1;});
   const dc=document.getElementById('dashCats');
   if(!Object.keys(cats).length)dc.innerHTML='<div class="empty"><div class="empty-icon">📊</div><div class="empty-text">Sin datos.</div></div>';
@@ -1141,6 +1284,12 @@ function exportReporte(tipo){
         'Descripcion':a.descripcion,
         'Tipo/Categoria':a.categoria,
         'Tipo Softland':a.categoriaSoftland||'',
+        'Línea':lineaAct(a).l,
+        'Sublínea':lineaAct(a).s,
+        'Unidades en lote':loteQty(a)||'',
+        'Unidades encontradas':loteQty(a)?(a.cantEncontrada??''):'',
+        'Faltante parcial (unid.)':loteQty(a)&&a.cantEncontrada!=null?Math.max(0,loteQty(a)-a.cantEncontrada):'',
+        'Costo faltante parcial USD':loteQty(a)&&a.cantEncontrada!=null?parseFloat(fmtN((a.costo||0)/loteQty(a)*Math.max(0,loteQty(a)-a.cantEncontrada))):'',
         'Serie / Modelo':a.serie||'',
         'Notas Softland (serie/motor/chasis)':a.notas||'',
         'Serie Pendiente':faltaSerie(a)?'SI':'NO',
@@ -1168,8 +1317,8 @@ function exportReporte(tipo){
         'Empresa':emp2?.nombre||''
       };
     });
-  } else if(tipo==='inventario'){sn='Inventario';data=activos.map(a=>{const emp=S.empresas.find(e=>e.id===a.empresaId),vl=calcVL(a),da=((a.costo||0)-(a.residual||0))/(a.vidaUtil||5);return{'Empresa':emp?.nombre||'','Código':a.codigo,'Descripción':a.descripcion,'Categoría':a.categoria,'Tipo Softland':a.categoriaSoftland||'','Serie':a.serie||'','Serie Pendiente':faltaSerie(a)?'SI':'NO','Notas Softland':a.notas||'','Ubicación Softland':a.ubicSoftland||'','Ubicación Campo':a.ubicacion||'','Responsable Softland':a.responsable||'','Custodio':a.custodio||'','F.Adquisición':a.fechaAdq||'','Vida NIIF (años)':a.vidaUtil||5,'Vida Fiscal (meses)':a.vidaFiscal||0,'Costo ($)':a.costo||0,'Residual ($)':a.residual||0,'Dep.Anual NIIF ($)':parseFloat(fmtN(da)),'Dep.Acum NIIF ($)':parseFloat(fmtN((a.costo||0)-vl)),'Dep.Acum Libros ($)':a.depAcumLibros||0,'Valor Libros NIIF ($)':parseFloat(fmtN(vl)),'Estado':a.estado,'Verificado':a.verificado,'Fotos':(S.fotos[a.id]||[]).length,'Observaciones':a.obs||''};});}
-  else if(tipo==='levantamiento'){sn='Levantamiento';data=activos.map(a=>({'Código':a.codigo,'Descripción':a.descripcion,'Categoría':a.categoria,'Empresa':S.empresas.find(e=>e.id===a.empresaId)?.nombre||'','Ubicación Softland':a.ubicSoftland||'','Ubicación Campo':a.ubicacion||'','Notas Softland':a.notas||'','Custodio':a.custodio||'','Estado Físico':a.estado,'Verificado':a.verificado,'Fecha Verif.':a.fechaVerif||'','Fotos':(S.fotos[a.id]||[]).length,'Observaciones':a.obs||''}));}
+  } else if(tipo==='inventario'){sn='Inventario';data=activos.map(a=>{const emp=S.empresas.find(e=>e.id===a.empresaId),vl=calcVL(a),da=((a.costo||0)-(a.residual||0))/(a.vidaUtil||5);return{'Empresa':emp?.nombre||'','Código':a.codigo,'Descripción':a.descripcion,'Categoría':a.categoria,'Línea':lineaAct(a).l,'Sublínea':lineaAct(a).s,'Tipo Softland':a.categoriaSoftland||'','Serie':a.serie||'','Serie Pendiente':faltaSerie(a)?'SI':'NO','Notas Softland':a.notas||'','Ubicación Softland':a.ubicSoftland||'','Ubicación Campo':a.ubicacion||'','Responsable Softland':a.responsable||'','Custodio':a.custodio||'','F.Adquisición':a.fechaAdq||'','Vida NIIF (años)':a.vidaUtil||5,'Vida Fiscal (meses)':a.vidaFiscal||0,'Costo ($)':a.costo||0,'Residual ($)':a.residual||0,'Dep.Anual NIIF ($)':parseFloat(fmtN(da)),'Dep.Acum NIIF ($)':parseFloat(fmtN((a.costo||0)-vl)),'Dep.Acum Libros ($)':a.depAcumLibros||0,'Valor Libros NIIF ($)':parseFloat(fmtN(vl)),'Estado':a.estado,'Verificado':a.verificado,'Fotos':(S.fotos[a.id]||[]).length,'Observaciones':a.obs||''};});}
+  else if(tipo==='levantamiento'){sn='Levantamiento';data=activos.map(a=>({'Código':a.codigo,'Descripción':a.descripcion,'Categoría':a.categoria,'Línea':lineaAct(a).l,'Sublínea':lineaAct(a).s,'Empresa':S.empresas.find(e=>e.id===a.empresaId)?.nombre||'','Ubicación Softland':a.ubicSoftland||'','Ubicación Campo':a.ubicacion||'','Notas Softland':a.notas||'','Custodio':a.custodio||'','Estado Físico':a.estado,'Verificado':a.verificado,'Fecha Verif.':a.fechaVerif||'','Fotos':(S.fotos[a.id]||[]).length,'Observaciones':a.obs||''}));}
   else if(tipo==='depreciacion'){sn='Dep.NIIF';data=activos.map(a=>{const vl=calcVL(a),da=((a.costo||0)-(a.residual||0))/(a.vidaUtil||5);return{'Código':a.codigo,'Descripción':a.descripcion,'Categoría':a.categoria,'Costo ($)':a.costo||0,'Residual ($)':a.residual||0,'Vida NIIF':a.vidaUtil||5,'Vida Fiscal (m)':a.vidaFiscal||0,'Dep.Anual NIIF ($)':parseFloat(fmtN(da)),'Dep.Acum NIIF ($)':parseFloat(fmtN((a.costo||0)-vl)),'Dep.Acum Libros ($)':a.depAcumLibros||0,'V.Libros NIIF ($)':parseFloat(fmtN(vl)),'Diferencia ($)':parseFloat(fmtN(vl-(a.costo||0)+(a.depAcumLibros||0)))};});}
   else if(tipo==='bajas'){sn='Bajas';data=activos.filter(a=>a.estado==='baja'||a.estado==='faltante'||a.estado==='malo').map(a=>({'Código':a.codigo,'Descripción':a.descripcion,'Estado':a.estado,'Costo ($)':a.costo||0,'V.Libros ($)':parseFloat(fmtN(calcVL(a))),'Dep.Acum Libros ($)':a.depAcumLibros||0,'Observaciones':a.obs||'','Ref.NIIF':'Sec.17.25 / IAS 16.67'}));}
   else if(tipo==='hallazgos'){
@@ -1239,17 +1388,76 @@ function importarBackup(e){const f=e.target.files[0];if(!f)return;const r=new Fi
   });
   Object.keys(p.fotos||{}).forEach(id0=>{const id=remap[id0]||id0;
     if(!S.fotos[id]) S.fotos[id]=[];
-    (p.fotos[id0]||[]).forEach(f2=>{ if(!S.fotos[id].some(f1=>f1.data===f2.data)) S.fotos[id].push(f2); });
+    (p.fotos[id0]||[]).forEach(f2=>{ const ex=S.fotos[id].find(f1=>f1.data===f2.data); if(!ex) S.fotos[id].push(f2); else if(f2.nombre&&!ex.nombre) ex.nombre=f2.nombre; });
   });
   const seen=new Set(S.actividad);(p.actividad||[]).forEach(x=>{if(!seen.has(x))S.actividad.push(x);});S.actividad=S.actividad.slice(-60);
   log(`Backup fusionado: ${fus} actualizados, ${nuevos} nuevos`);saveState();S._ubicEmp=null;refreshSelects();refreshDashboard();renderActivos();
   const vig=S.activos.filter(a=>!a.retirado),ver=vig.filter(a=>a.verificado==='verificado').length;
   alert(`✓ Backup fusionado\n\n• ${fus} activos combinados, ${nuevos} nuevos\n• ${vig.length} activos vigentes, ${ver} verificados\n• ${S.empresas.length} empresa(s)`);
   }catch(err){alert('✕ Archivo inválido: '+err.message);}};r.readAsText(f);}
+function nombrarFoto(id,i,v){const f=S.fotos[id]?.[i];if(!f)return;f.nombre=String(v||'').trim().slice(0,40);const a=S.activos.find(x=>x.id===id);if(a)a.fechaMod=new Date().toISOString();S._fotoSig=null;saveState();}
+// ZIP sin compresión (las JPEG ya vienen comprimidas) — no requiere internet
+const _crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function _crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=_crcT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function _b64u8(dataUrl){const b=atob(dataUrl.split(',')[1]||'');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function crearZip(files){
+  const enc=new TextEncoder(),parts=[],central=[];let off=0;const d=new Date();
+  const dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  files.forEach(f=>{const name=enc.encode(f.name),data=f.data,crc=_crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    central.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length;});
+  const cs=central.reduce((s,x)=>s+x.length,0);const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:'application/zip'});
+}
+const limpiaNombre=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9#\-]+/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'').slice(0,50);
+function abrirExportFotos(){
+  const opts=S.empresas.map(e=>`<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
+  const total=Object.values(S.fotos).reduce((s,f)=>s+f.length,0);
+  document.getElementById('modalCampoBody').innerHTML=`
+    <div style="font-size:16px;font-weight:600;margin-bottom:6px">📁 Exportar fotos (ZIP)</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:12px">${total} foto(s) en este dispositivo. El ZIP se descarga en tu carpeta de Descargas; súbelo a tu Drive.</div>
+    <div class="fg"><label>Empresa</label><select id="xfEmp"><option value="">Todas</option>${opts}</select></div>
+    <div class="fg"><label>Nombre de cada foto</label><select id="xfFmt" onchange="xfEjemplo()">
+      <option value="cod_nom">Código + nombre que le pusiste (ej. 2085_vineta.jpg)</option>
+      <option value="cod_desc_nom">Código + descripción + nombre (ej. 2085_AIRE_ACONDICIONADO_MINI_SPLIT_vineta.jpg)</option>
+      <option value="cod_n">Solo código + número (ej. 2085_1.jpg)</option>
+      <option value="ubic_cod_nom">Ubicación + código + nombre (ej. CMAQ_2085_vineta.jpg)</option>
+    </select></div>
+    <div class="fg"><label>Organizar en carpetas por</label><select id="xfDir" onchange="xfEjemplo()">
+      <option value="">Sin carpetas (todas juntas)</option><option value="linea">Línea (ej. Aires acondicionados/)</option><option value="ubic">Ubicación (ej. OFADM/)</option><option value="cod">Un folder por activo (ej. 2085/)</option>
+    </select></div>
+    <div class="fg"><label>Prefijo opcional (se agrega al inicio)</label><input id="xfPre" placeholder="ej. ALMACENA" oninput="xfEjemplo()"></div>
+    <div id="xfEj" style="font-size:12px;background:var(--bg2);padding:8px 10px;border-radius:8px;font-family:monospace;word-break:break-all"></div>`;
+  document.getElementById('modalCampoFooter').innerHTML=`<button class="btn" onclick="closeModal('modalCampo')">Cancelar</button><button class="btn btn-primary" onclick="exportarFotosZip()">⬇ Descargar ZIP</button>`;
+  openModal('modalCampo');xfEjemplo();
+}
+function nombreFotoZip(a,f,i,fmt,dir,pre){
+  const n=f.nombre?limpiaNombre(f.nombre):String(i+1),cod=limpiaNombre(a.codigo),u=limpiaNombre(a.ubicSoftland||a.ubicacion||'SIN_UBIC');
+  let base=fmt==='cod_n'?`${cod}_${i+1}`:fmt==='cod_desc_nom'?`${cod}_${limpiaNombre(a.descripcion).slice(0,35)}_${n}`:fmt==='ubic_cod_nom'?`${u}_${cod}_${n}`:`${cod}_${n}`;
+  if(pre)base=limpiaNombre(pre)+'_'+base;
+  const folder=dir==='linea'?limpiaNombre(lineaAct(a).l)+'/':dir==='ubic'?u+'/':dir==='cod'?cod+'/':'';
+  return folder+base;
+}
+function xfEjemplo(){const el=document.getElementById('xfEj');if(!el)return;const fmt=document.getElementById('xfFmt').value,dir=document.getElementById('xfDir').value,pre=document.getElementById('xfPre').value;
+  const id=Object.keys(S.fotos).find(k=>(S.fotos[k]||[]).length&&S.activos.find(a=>a.id===k));const a=id?S.activos.find(x=>x.id===id):{codigo:'2085',descripcion:'AIRE ACONDICIONADO MINI SPLIT',ubicSoftland:'C.GABINE'};const f=id?S.fotos[id][0]:{nombre:'viñeta'};
+  el.textContent='Ejemplo: '+nombreFotoZip(a,f,0,fmt,dir,pre)+'.jpg';}
+function exportarFotosZip(){
+  const emp=document.getElementById('xfEmp').value,fmt=document.getElementById('xfFmt').value,dir=document.getElementById('xfDir').value,pre=document.getElementById('xfPre').value;
+  const files=[],usados={};
+  Object.keys(S.fotos).forEach(id=>{const a=S.activos.find(x=>x.id===id);if(!a||(emp&&a.empresaId!==emp))return;
+    (S.fotos[id]||[]).forEach((f,i)=>{let nm=nombreFotoZip(a,f,i,fmt,dir,pre),k=nm,c=2;while(usados[k])k=nm+'_'+(c++);usados[k]=1;files.push({name:k+'.jpg',data:_b64u8(f.data)});});});
+  if(!files.length){alert('No hay fotos para exportar con ese filtro.');return;}
+  const blob=crearZip(files),a=document.createElement('a'),d=new Date();
+  a.href=URL.createObjectURL(blob);a.download=`Fotos_${limpiaNombre(pre||(S.empresas.find(e=>e.id===emp)||{}).nombre||'ActivaERP')}_${d.toISOString().slice(0,10)}.zip`;a.click();
+  log(`Fotos exportadas en ZIP: ${files.length}`);saveState();closeModal('modalCampo');
+  setTimeout(()=>alert(`✓ ZIP con ${files.length} foto(s) descargado.\n\nSúbelo a tu Google Drive. Cuando confirmes que está guardado, puedes usar "Liberar fotos respaldadas" para liberar el celular.`),400);
+}
 function liberarFotosRespaldadas(){
   const totalFotos=Object.values(S.fotos).reduce((s,f)=>s+f.length,0);
   if(totalFotos===0){alert('No hay fotos guardadas localmente en este momento.');return;}
-  if(!confirm(`Esto borrará ${totalFotos} foto(s) guardadas en este dispositivo (los datos de activos NO se tocan). Úsalo solo después de exportar un backup reciente. ¿Ya exportaste tu backup?`))return;
+  if(!confirm(`Esto borrará ${totalFotos} foto(s) guardadas en este dispositivo (los datos de activos NO se tocan). Úsalo solo después de exportar el BACKUP y el ZIP de fotos y guardarlos en tu Drive. ¿Ya lo hiciste?`))return;
   S.fotos={};
   saveState();
   alert('✓ Fotos liberadas. Sigue levantando — ya están respaldadas en tu último backup exportado.');
