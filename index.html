@@ -95,6 +95,12 @@ tr:hover td{background:var(--bg2)}
 .pfill{height:100%;border-radius:999px;background:var(--accent);transition:width .4s}
 .photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .photo-cell{display:flex;flex-direction:column;gap:4px}
+.sel-box{display:inline-flex;align-items:center;margin-right:2px}.sel-box input{width:24px;height:24px;accent-color:#185FA5}
+.campo-card.sel{outline:2px solid #185FA5;background:#EEF5FC}
+#selBar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#0F3B66;color:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:none;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+#selBar .btn{background:#fff;color:#0F3B66;border:none}#selBar .btn.go{background:#2F9E44;color:#fff;font-weight:600}
+body.selmode #campoList{padding-bottom:90px}
+.btn-iguales{font-size:11px;padding:4px 8px;border:1px dashed #185FA5;color:#185FA5;background:transparent;border-radius:6px}
 .photo-name{width:100%;font-size:11px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
 .photo-thumb{position:relative;aspect-ratio:1;border-radius:var(--r);overflow:hidden;border:.5px solid var(--border);background:var(--bg2);cursor:pointer}
 .photo-thumb img{width:100%;height:100%;object-fit:cover}
@@ -266,6 +272,7 @@ mark{background:#FFE066;color:inherit;padding:0 1px;border-radius:2px}
 </div>
 
 <!-- CAMPO -->
+<div id="selBar"></div>
 <div class="view" id="view-campo">
   <div class="alert alert-info">📱 <strong>Vista de campo.</strong> Filtra por ubicación y busca por serie, motor, chasis o marca: la búsqueda incluye las <b>notas de Softland</b>.</div>
   <div class="srow no-print">
@@ -276,6 +283,9 @@ mark{background:#FFE066;color:inherit;padding:0 1px;border-radius:2px}
     <select id="campoUbic" onchange="S.campoN=50;renderCampo()" style="flex:1;min-width:160px"><option value="">Todas las ubicaciones</option></select>
     <select id="campoLinea" onchange="S.campoN=50;document.getElementById('campoSub').value='';renderCampo()" style="flex:1;min-width:160px"><option value="">🏷 Todas las líneas</option></select>
     <select id="campoSub" onchange="S.campoN=50;renderCampo()" style="flex:1;min-width:160px;display:none"><option value="">Todas las sublíneas</option></select>
+    <select id="campoAnio" onchange="S.campoN=50;renderCampo()" style="flex:1;min-width:150px"><option value="">📅 Todos los años</option></select>
+    <label style="display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;color:var(--text2)"><input type="checkbox" id="campoAnioMas" onchange="S.campoN=50;renderCampo()" style="width:18px;height:18px"> y posteriores</label>
+    <button class="btn btn-sm" id="btnSelMode" onclick="toggleSelMode()" style="white-space:nowrap">☑ Selección múltiple</button>
     <input type="search" id="campoBuscar" placeholder="🔎 Código, descripción, serie, motor, chasis, marca, ubicación..." oninput="S.campoN=50;clearTimeout(S._cbT);S._cbT=setTimeout(renderCampo,200)" style="flex:1 1 100%;width:100%;max-width:none;min-width:0;font-size:15px">
   </div>
   <div id="campoStats" style="margin-bottom:12px;display:none">
@@ -295,6 +305,7 @@ mark{background:#FFE066;color:inherit;padding:0 1px;border-radius:2px}
     <input type="text" id="searchActivo" placeholder="Buscar código, descripción, serie..." oninput="renderActivos()">
     <select id="filtroEmpresa" onchange="renderActivos()" style="max-width:190px"><option value="">Todas las empresas</option></select>
     <select id="filtroLinea" onchange="renderActivos()" style="max-width:220px"><option value="">🏷 Todas las líneas</option></select>
+    <select id="filtroAnio" onchange="renderActivos()" style="max-width:150px"><option value="">📅 Todos los años</option></select>
     <select id="filtroEstado" onchange="renderActivos()" style="max-width:140px">
       <option value="">Todos estados</option><option value="bueno">Bueno</option><option value="regular">Regular</option>
       <option value="malo">Malo</option><option value="baja">Baja</option><option value="faltante">Faltante</option><option value="nuevo">Nuevo hallazgo</option>
@@ -657,6 +668,7 @@ function showView(id){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const el=document.getElementById('view-'+id);if(el)el.classList.add('active');
+  {const b=document.getElementById('selBar');if(b&&id!=='campo')b.style.display='none';}
   const labels={dashboard:'Dashboard',empresas:'Empresas',campo:'Campo 📱',activos:'Todos los Activos',importar:'Importar Archivos',fotos:'Galería de Fotos',depreciacion:'Depreciación NIIF',cedulas:'Cédulas Contables',hallazgos:'Hallazgos NIIF',reportes:'Exportar Reportes',configuracion:'Configuración'};
   document.getElementById('topbarTitle').textContent=labels[id]||id;
   document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.trim().toLowerCase().includes(id.slice(0,5).toLowerCase()))n.classList.add('active');});
@@ -798,12 +810,15 @@ function renderActivos(){
   const search=(document.getElementById('searchActivo').value||'').toLowerCase();
   const empF=document.getElementById('filtroEmpresa').value,estF=document.getElementById('filtroEstado').value;
   const catF=document.querySelector('#filtroCategoria .chip.active:not([data-all])')?.dataset.cat||'';
+  const fa=document.getElementById('filtroAnio'),anF=fa?fa.value:'';
+  if(fa){const ys=[...new Set(S.activos.filter(a=>!empF||a.empresaId===empF).map(a=>(a.fechaAdq||'').slice(0,4)).filter(Boolean))].sort().reverse();fa.innerHTML='<option value="">📅 Todos los años</option>'+ys.map(y=>`<option value="${y}">${y}</option>`).join('');if(anF&&ys.includes(anF))fa.value=anF;}
   const fl=document.getElementById('filtroLinea'),linF=fl?fl.value:'';
   if(fl){const ls=[...new Set(S.activos.filter(a=>!empF||a.empresaId===empF).map(a=>lineaAct(a).l))].sort((x,y)=>x.localeCompare(y,'es'));fl.innerHTML='<option value="">🏷 Todas las líneas</option>'+ls.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('');if(linF&&ls.includes(linF))fl.value=linF;}
   let list=S.activos.filter(a=>{
     if(empF&&a.empresaId!==empF)return false;if(estF&&a.estado!==estF)return false;
     if(catF&&a.categoria!==catF)return false;
     if(linF&&lineaAct(a).l!==linF)return false;
+    if(anF&&(a.fechaAdq||'').slice(0,4)!==anF)return false;
     if(search&&!`${lineaAct(a).l} ${lineaAct(a).s} ${a.codigo} ${a.descripcion} ${a.serie||''} ${a.ubicacion||''} ${a.ubicSoftland||''} ${a.notas||''} ${a.custodio||''}`.toLowerCase().includes(search))return false;
     return true;
   });
@@ -949,6 +964,65 @@ function campoLineaOpts(empId,base){
   if(sel.value&&sk.length){ss.style.display='';ss.innerHTML='<option value="">Todas las sublíneas</option>'+sk.map(s=>`<option value="${esc(s)}">${esc(s)} — ${sub[s].p} pend. / ${sub[s].t}</option>`).join('');if(curS&&sub[curS])ss.value=curS;}
   else{ss.style.display='none';ss.innerHTML='<option value="">Todas las sublíneas</option>';}
 }
+function campoAnioOpts(base){
+  const sel=document.getElementById('campoAnio');if(!sel)return;const cur=sel.value,cnt={};
+  base.filter(a=>!a.retirado).forEach(a=>{const y=(a.fechaAdq||'').slice(0,4)||'Sin fecha';if(!cnt[y])cnt[y]={t:0,p:0};cnt[y].t++;if(a.verificado!=='verificado')cnt[y].p++;});
+  sel.innerHTML='<option value="">📅 Todos los años</option>'+Object.keys(cnt).sort().reverse().map(y=>`<option value="${y}">${y} — ${cnt[y].p} pend. / ${cnt[y].t}</option>`).join('');
+  if(cur&&cnt[cur])sel.value=cur;
+}
+const CAMPO_FKEY='activaerp_campo_filtros';
+function campoGuardarFiltros(){try{const g=id=>(document.getElementById(id)||{}).value||'';localStorage.setItem(CAMPO_FKEY,JSON.stringify({emp:g('campoEmpresa'),filtro:g('campoFiltro'),ubic:g('campoUbic'),linea:g('campoLinea'),sub:g('campoSub'),anio:g('campoAnio'),anioMas:!!(document.getElementById('campoAnioMas')||{}).checked}));}catch(e){}}
+function campoRestaurarFiltros(){
+  let f=null;try{f=JSON.parse(localStorage.getItem(CAMPO_FKEY)||'null');}catch(e){}
+  if(!f)return;
+  const put=(id,v)=>{const s=document.getElementById(id);if(!s||!v)return;if(![...s.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=v;s.appendChild(o);}s.value=v;};
+  const e=document.getElementById('campoEmpresa');if(f.emp&&[...e.options].some(o=>o.value===f.emp))e.value=f.emp;else return;
+  const fi=document.getElementById('campoFiltro');if(f.filtro!==undefined&&[...fi.options].some(o=>o.value===f.filtro))fi.value=f.filtro;
+  S._ubicEmp=null;put('campoUbic',f.ubic);put('campoLinea',f.linea);put('campoSub',f.sub);put('campoAnio',f.anio);
+  const m=document.getElementById('campoAnioMas');if(m)m.checked=!!f.anioMas;
+}
+// ----- selección múltiple / verificación en bloque -----
+S.sel=new Set();S.selMode=false;
+const grpKey=a=>a.empresaId+'|'+String(a.descripcion||'').trim().toUpperCase().replace(/\s+/g,' ')+'|'+(a.fechaAdq||'')+'|'+(Math.round((a.costo||0)*100));
+function gruposIguales(empId){const m=new Map();S.activos.forEach(a=>{if(a.empresaId!==empId||a.retirado)return;const k=grpKey(a);if(!m.has(k))m.set(k,[]);m.get(k).push(a.id);});return m;}
+function toggleSelMode(on){S.selMode=on===undefined?!S.selMode:on;if(!S.selMode)S.sel.clear();document.body.classList.toggle('selmode',S.selMode);const b=document.getElementById('btnSelMode');if(b){b.textContent=S.selMode?'✕ Salir de selección':'☑ Selección múltiple';b.classList.toggle('btn-primary',S.selMode);}renderCampo();}
+function selToggle(id,on){if(on)S.sel.add(id);else S.sel.delete(id);const c=document.getElementById('cc_'+id);if(c)c.classList.toggle('sel',on);updateSelBar();}
+function selIguales(id){const a=S.activos.find(x=>x.id===id);if(!a)return;if(!S.selMode)toggleSelMode(true);(S._grp&&S._grp.get(grpKey(a))||[id]).forEach(i=>{const x=S.activos.find(y=>y.id===i);if(x&&x.verificado!=='verificado')S.sel.add(i);});S.sel.add(id);renderCampo();}
+function selTodosVista(){(S._vista||[]).forEach(i=>S.sel.add(i));renderCampo();}
+function updateSelBar(){const b=document.getElementById('selBar');if(!b)return;const onCampo=document.getElementById('view-campo').classList.contains('active');
+  if(!S.selMode||!onCampo){b.style.display='none';return;}b.style.display='flex';const n=S.sel.size,nv=(S._vista||[]).length;
+  b.innerHTML=`<div style="font-weight:600;margin-right:auto">☑ ${n} seleccionado(s)</div><button class="btn btn-sm" onclick="selTodosVista()">Todos los ${nv} de la vista</button>${n?'<button class="btn btn-sm" onclick="S.sel.clear();renderCampo()">Limpiar</button>':''}<button class="btn btn-sm go" ${n?'':'disabled style="opacity:.5"'} onclick="abrirVerifBloque()">✓ Verificar ${n}</button>`;}
+function abrirVerifBloque(){
+  const L=[...S.sel].map(i=>S.activos.find(a=>a.id===i)).filter(Boolean);if(!L.length)return;
+  const ya=L.filter(a=>a.verificado==='verificado').length,ser=L.filter(a=>faltaSerie(a)).length,lot=L.filter(a=>loteQty(a)&&(a.cantEncontrada===undefined||a.cantEncontrada===null)).length;
+  const costo=L.reduce((s,a)=>s+(a.costo||0),0);
+  document.getElementById('modalCampoBody').innerHTML=`
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px">✓ Verificar ${L.length} activo(s) en bloque</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Costo total: ${fmt(costo)}</div>
+    <div style="max-height:150px;overflow:auto;background:var(--bg2);border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:12px">${L.map(a=>`<div><b>${esc(a.codigo)}</b> · ${esc(a.descripcion)}</div>`).join('')}</div>
+    ${ya?`<div class="alert alert-info" style="margin-bottom:8px">${ya} ya estaban verificados: se actualizarán con lo que indiques aquí.</div>`:''}
+    ${ser?`<div class="alert alert-warn" style="margin-bottom:8px">${ser} requieren número de serie: quedarán en el filtro "⚠ Verificados SIN serie" para completarlos después.</div>`:''}
+    <div class="form-row">
+      <div class="fg"><label>Estado físico (para todos)</label><select id="vbEstado"><option value="bueno">Bueno</option><option value="regular">Regular</option><option value="malo">Malo</option><option value="baja">Dado de baja</option><option value="faltante">Faltante</option></select></div>
+      <div class="fg"><label>Ubicación encontrada <span style="color:var(--text3)">(vacío = no cambiar)</span></label><input type="text" id="vbUbic" placeholder="Ej. OFICINAS ADMINISTRATIVAS"></div>
+    </div>
+    <div class="fg"><label>Custodio <span style="color:var(--text3)">(vacío = no cambiar)</span></label><input type="text" id="vbCust"></div>
+    <div class="fg"><label>Observación a agregar <span style="color:var(--text3)">(opcional)</span></label><input type="text" id="vbObs" placeholder="Ej. Asignados en orden por ser activos idénticos"></div>
+    ${lot?`<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:6px"><input type="checkbox" id="vbLotes" style="width:20px;height:20px;margin-top:2px"><span>${lot} lote(s) sin conteo: <b>se encontraron todas las unidades</b>. Si no lo marcas, esos lotes quedan pendientes para contarlos en Detalles.</span></label>`:''}`;
+  document.getElementById('modalCampoFooter').innerHTML=`<button class="btn" onclick="closeModal('modalCampo')">Cancelar</button><button class="btn btn-success" onclick="aplicarVerifBloque()">✓ Verificar todos</button>`;
+  openModal('modalCampo');
+}
+function aplicarVerifBloque(){
+  if(S.sel.size>30&&!confirm(`Vas a verificar ${S.sel.size} activos de una sola vez.\n\n¿Los revisaste físicamente todos?`))return;
+  const est=document.getElementById('vbEstado').value,ub=document.getElementById('vbUbic').value.trim(),cu=document.getElementById('vbCust').value.trim(),ob=document.getElementById('vbObs').value.trim(),lotOk=!!(document.getElementById('vbLotes')||{}).checked;
+  const now=new Date().toISOString();let n=0,saltados=0;
+  [...S.sel].forEach(i=>{const a=S.activos.find(x=>x.id===i);if(!a)return;
+    if(loteQty(a)&&(a.cantEncontrada===undefined||a.cantEncontrada===null)){if(!lotOk){saltados++;return;}a.loteUnidades=loteQty(a);a.cantEncontrada=a.loteUnidades;}
+    a.verificado='verificado';a.estado=est;a.fechaVerif=now;a.fechaMod=now;if(ub)a.ubicacion=ub;if(cu)a.custodio=cu;
+    if(ob&&!String(a.obs||'').includes(ob))a.obs=(obsLimpia(a.obs)?obsLimpia(a.obs)+' ':'')+ob;n++;});
+  log(`Verificación en bloque: ${n} activos`);saveState();closeModal('modalCampo');S.sel.clear();S._ubicEmp=null;renderCampo();refreshDashboard();
+  setTimeout(()=>alert(`✓ ${n} activo(s) verificados.${saltados?`\n\n${saltados} lote(s) quedaron pendientes para contar unidades.`:''}`),300);
+}
 function campoUbicOpts(empId){
   const sel=document.getElementById('campoUbic');if(!sel)return;
   if(S._ubicEmp===empId&&sel.options.length>1){return;}
@@ -978,6 +1052,7 @@ function campoDetalle(a,q){
     </div>`;
 }
 function renderCampo(){
+  if(!S._restDone&&S._ready&&S.activos.length){S._restDone=true;campoRestaurarFiltros();}
   const empId=document.getElementById('campoEmpresa').value,filtro=document.getElementById('campoFiltro').value,buscar=(document.getElementById('campoBuscar').value||'').toLowerCase().trim();
   const ubicF=(document.getElementById('campoUbic')||{}).value||'';
   const c=document.getElementById('campoList'),stats=document.getElementById('campoStats');
@@ -995,6 +1070,10 @@ function renderCampo(){
   const linF=(document.getElementById('campoLinea')||{}).value||'',subF=(document.getElementById('campoSub')||{}).value||'';
   if(linF)lista=lista.filter(a=>lineaAct(a).l===linF);
   if(linF&&subF)lista=lista.filter(a=>lineaAct(a).s===subF);
+  campoAnioOpts(base);
+  const anF=(document.getElementById('campoAnio')||{}).value||'',anMas=!!(document.getElementById('campoAnioMas')||{}).checked;
+  if(anF)lista=lista.filter(a=>{const y=(a.fechaAdq||'').slice(0,4)||'Sin fecha';return anMas&&anF!=='Sin fecha'?(y!=='Sin fecha'&&y>=anF):y===anF;});
+  S._grp=gruposIguales(empId);S._vista=lista.map(a=>a.id);campoGuardarFiltros();updateSelBar();
   let parcial=false;
   if(buscar){const toks=tokensBusqueda(buscar);if(toks.length){const sc=lista.map(a=>[a,scoreBusqueda(a,toks)]);const exact=sc.filter(x=>x[1]===toks.length).map(x=>x[0]);
     if(exact.length)lista=exact;else{const min=Math.max(1,Math.ceil(toks.length/2));lista=sc.filter(x=>x[1]>=min).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);parcial=true;}}}
@@ -1005,8 +1084,10 @@ function renderCampo(){
   const sbc={bueno:'badge-green',regular:'badge-amber',malo:'badge-red',baja:'badge-red',faltante:'badge-red',nuevo:'badge-purple'};
   c.innerHTML=(parcial?`<div class="alert alert-warn" style="margin-bottom:8px">No hay coincidencia exacta. Te muestro los <b>más parecidos</b> (los que cumplen más palabras primero).</div>`:'')+(filtro==='lotes'?`<div class="alert alert-info" style="margin-bottom:8px">Activos registrados con <b>un solo código para varias unidades</b>. Cuente las unidades físicas y anote la cantidad en <b>Detalles</b>: la diferencia se reporta como faltante parcial.</div>`:'')+(filtro==='sinserie_ver'?`<div class="alert alert-info" style="margin-bottom:8px">Activos que ya verificaste pero les falta la serie. Regresa a cada uno, toma foto de la viñeta y anota la serie en <b>Detalles</b>.</div>`:'')+`<div style="font-size:12px;color:var(--text3);margin:0 0 8px">${lista.length} activo(s) en esta vista${lista.length>N?` · mostrando ${N}`:''}</div>`+vis.map(a=>{
     const nf=(S.fotos[a.id]||[]).length,ok=a.verificado==='verificado';
-    return `<div class="campo-card" id="cc_${a.id}"${ok?' style="border-left:4px solid var(--success)"':''}>
+    const gi=(S._grp.get(grpKey(a))||[]),giPend=gi.filter(i=>{const x=S.activos.find(y=>y.id===i);return x&&x.verificado!=='verificado';}).length;
+    return `<div class="campo-card${S.sel.has(a.id)?' sel':''}" id="cc_${a.id}"${ok?' style="border-left:4px solid var(--success)"':''}>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+        ${S.selMode?`<label class="sel-box"><input type="checkbox" ${S.sel.has(a.id)?'checked':''} onchange="selToggle('${a.id}',this.checked)"></label>`:''}
         <span class="campo-code big">${hl(a.codigo,buscar)}</span>
         <span class="badge ${ok?'badge-green':'badge-amber'}">${ok?'✓ Verif.':'Pendiente'}</span>
         <span class="badge ${sbc[a.estado]||'badge-blue'}">${esc(a.estado)}</span>
@@ -1022,6 +1103,7 @@ function renderCampo(){
         <button class="btn btn-success btn-sm" onclick="verificarRapido('${a.id}')"${ok?' style="opacity:.5"':''}>✓ Verificar</button>
         <button class="btn btn-primary btn-sm" onclick="abrirCampoModal('${a.id}')">✏️ Detalles / Fotos</button>
         ${nf<3?`<button class="btn btn-sm" onclick="tomarFotoRapida('${a.id}')">📷 Foto (${nf}/3)</button>`:''}
+        ${gi.length>1&&giPend>0?`<button class="btn-iguales" onclick="selIguales('${a.id}')">☑ Seleccionar sus ${gi.length} iguales${giPend<gi.length?` (${giPend} pend.)`:''}</button>`:''}
       </div>
     </div>`;
   }).join('')+(lista.length>N?`<button class="btn campo-more" onclick="S.campoN=(S.campoN||50)+50;renderCampo()">Mostrar 50 más (${lista.length-N} restantes)</button>`:'');
